@@ -28,7 +28,13 @@ jobs:
           debootstrap --version
 
       - name: Build live ISO (L1)
-        run: sudo ./build.sh
+        run: sudo ./build.sh 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          grep -iE "^E:|error|cannot|failed" build.log | tail -40 | sed 's/^/::error::/' || echo "::error::no matched lines"
+          tail -30 build.log | sed 's/^/::error::tail: /'
 
       - name: Show build summary
         if: always()
