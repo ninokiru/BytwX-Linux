@@ -1,0 +1,10 @@
+#!/bin/sh
+# L1 identity: minimal, honest branding. The full BytwX desktop identity
+# (themes, os-release fields) lands with L2 when the desktop is integrated.
+set -e
+
+echo "BytwX Linux (L1 foundation)" > /etc/issue
+
+# Hostname is set via bootappend-live (hostname=bytwx); keep /etc/hostname
+# consistent for installed-like behavior of the live session.
+echo "bytwx" > /etc/hostname

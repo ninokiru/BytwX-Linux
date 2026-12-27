@@ -1,0 +1,47 @@
+name: Build ISO
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install live-build toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap \
+            || (sleep 10 && sudo apt-get update && sudo apt-get install -y live-build debootstrap)
+
+      - name: Record tool versions
+        run: |
+          lb --version
+          debootstrap --version
+
+      - name: Build live ISO (L1)
+        run: sudo ./build.sh
+
+      - name: Show build summary
+        if: always()
+        run: |
+          ls -la bytwx-linux-amd64.hybrid.iso 2>/dev/null || true
+          cat SHA256SUMS.txt 2>/dev/null || true
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bytwx-linux-amd64-iso
+          path: |
+            bytwx-linux-amd64.hybrid.iso
+            SHA256SUMS.txt
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,5 @@
+#!/bin/sh
+# BytwX Linux — live-build entry (L1). Invoked by `lb build`.
+set -e
+
+lb build noauto "${@}"

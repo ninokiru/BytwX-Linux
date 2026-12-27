@@ -1,0 +1,11 @@
+build/
+*.iso
+SHA256SUMS.txt
+cache/
+chroot/
+.local/
+config/binary
+config/bootstrap
+config/chroot
+config/common
+config/package-lists/live.list.chroot
