@@ -1,5 +1,9 @@
 name: Build ISO
 
+# CI host: Ubuntu 26.04. Build environment: Debian 13 Trixie container.
+# Target distribution: BytwX Linux (Debian 13 base), amd64.
+# live-build NEVER runs on the Ubuntu host — version drift between Ubuntu's
+# live-build and Debian's is a verified failure mode (runs #3/#4).
 on:
   push:
     branches: [main]
@@ -12,9 +16,7 @@ permissions:
 
 jobs:
   build:
-    # Build the Debian 13 image with Debian 13 tooling — the Ubuntu 24.04
-    # live-build (3.0~a57) rejects trixie-era options (--bootloaders, …).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     container:
       image: debian:trixie
       options: --privileged
@@ -24,7 +26,7 @@ jobs:
       - name: Prove build environment is Debian 13
         run: |
           cat /etc/os-release
-          grep -q "VERSION_ID=\"13\"" /etc/os-release || {
+          grep -q 'VERSION_ID="13"' /etc/os-release || {
             echo "::error::container is not Debian 13"; exit 1; }
 
       - name: Install live-build toolchain
@@ -32,10 +34,12 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             live-build debootstrap xorriso mtools squashfs-tools \
-            syslinux grub-efi-amd64-bin grub-pc-bin
+            syslinux grub-efi-amd64-bin grub-pc-bin \
+            git ca-certificates bash coreutils findutils
 
       - name: Record tool versions
         run: |
+          echo "runner OS: (host) ubuntu-26.04 | container: $(. /etc/os-release && echo "$PRETTY_NAME")"
           lb --version
           debootstrap --version
           xorriso --version 2>/dev/null | head -1
@@ -44,7 +48,9 @@ jobs:
       - name: Preflight — verify lb options exist in this live-build
         run: |
           lb config --help 2>&1 | tee /tmp/lbhelp.txt
-          for opt in --bootloaders --binary-images --bootappend-live \
+          # Debian 13 live-build uses --binary-image (singular) and
+          # --bootloaders (plural). Verified against lb_config(1) trixie.
+          for opt in --bootloaders --binary-image --bootappend-live \
                      --distribution --architecture --mirror-bootstrap; do
             grep -q -- "$opt" /tmp/lbhelp.txt || {
               echo "::error::live-build does not support $opt"; exit 1; }
@@ -54,7 +60,7 @@ jobs:
         run: |
           apt-cache policy linux-image-amd64 live-boot live-config \
             syslinux grub-efi-amd64 grub-pc-bin firmware-linux-free \
-            | grep -E "^(linux|live|syslinux|grub|firmware)|Candidate:" | head -40
+            | grep -E "^[a-z]|Candidate:" | head -40
           for p in linux-image-amd64 live-boot live-config syslinux \
                    grub-efi-amd64 grub-pc-bin firmware-linux-free; do
             cand=$(apt-cache policy "$p" | awk '/Candidate:/{print $2}')
@@ -91,7 +97,16 @@ jobs:
           cat SHA256SUMS.txt 2>/dev/null || true
           tail -20 build.log 2>/dev/null || true
 
-      - name: Upload ISO artifact
+      - name: Upload build log (always — failure diagnosis)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bytwx-linux-build-log
+          path: build.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload ISO artifact (gated on verification)
         uses: actions/upload-artifact@v4
         with:
           name: bytwx-linux-amd64-iso
