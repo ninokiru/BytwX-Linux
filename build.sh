@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BytwX Linux — one-shot build wrapper (L1).
-# Usage: sudo ./build.sh
-# Result: bytwx-linux-amd64.hybrid.iso + SHA256SUMS in the repo root.
+# Usage: sudo ./build.sh  (or: sudo bash ./build.sh)
+# Result: bytwx-linux-amd64.hybrid.iso + SHA256SUMS.txt in the repo root.
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -15,13 +15,33 @@ lb clean --all >/dev/null 2>&1 || true
 lb config
 lb build
 
+# live-build emits live-image-<arch>.hybrid.iso by default; normalize the
+# artifact name for release purposes.
+SRC_ISO="live-image-amd64.hybrid.iso"
 ISO="bytwx-linux-amd64.hybrid.iso"
-if [ -f "$ISO" ]; then
-    sha256sum "$ISO" > SHA256SUMS.txt
-    echo
-    echo "BUILD OK: $ISO"
-    echo "Checksums: SHA256SUMS.txt"
-else
-    echo "BUILD FAILED: ISO not produced" >&2
+
+if [ ! -f "$SRC_ISO" ]; then
+    echo "BUILD FAILED: $SRC_ISO not produced" >&2
+    ls -la *.iso 2>/dev/null || echo "no ISO files present" >&2
     exit 1
 fi
+
+mv -f "$SRC_ISO" "$ISO"
+
+# Acceptance E: exists, size > 0, checksum generated and verified.
+SIZE=$(stat -c %s "$ISO")
+if [ "$SIZE" -le 0 ]; then
+    echo "BUILD FAILED: ISO size is $SIZE" >&2
+    exit 1
+fi
+if [ "$SIZE" -lt 100000000 ]; then
+    echo "BUILD FAILED: ISO suspiciously small ($SIZE bytes)" >&2
+    exit 1
+fi
+
+sha256sum "$ISO" > SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt
+
+echo
+echo "BUILD OK: $ISO ($SIZE bytes)"
+echo "Checksums: SHA256SUMS.txt (verified)"

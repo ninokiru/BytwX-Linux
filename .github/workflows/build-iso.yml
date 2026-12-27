@@ -28,7 +28,10 @@ jobs:
           debootstrap --version
 
       - name: Build live ISO (L1)
-        run: sudo ./build.sh 2>&1 | tee build.log
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo bash ./build.sh 2>&1 | tee build.log
 
       - name: Show build errors
         if: failure()
@@ -38,11 +41,21 @@ jobs:
           echo "--- last 40 lines ---"
           tail -40 build.log | sed 's/^/::error::tail: /'
 
+      - name: Verify build acceptance (E.1-E.5)
+        run: |
+          test -f bytwx-linux-amd64.hybrid.iso || { echo "::error::ISO missing"; exit 1; }
+          SIZE=$(stat -c %s bytwx-linux-amd64.hybrid.iso)
+          echo "ISO size: $SIZE bytes"
+          [ "$SIZE" -gt 100000000 ] || { echo "::error::ISO too small ($SIZE)"; exit 1; }
+          sha256sum -c SHA256SUMS.txt
+          echo "ISO_PATH=bytwx-linux-amd64.hybrid.iso" >> "$GITHUB_ENV"
+
       - name: Show build summary
         if: always()
         run: |
           ls -la bytwx-linux-amd64.hybrid.iso 2>/dev/null || true
           cat SHA256SUMS.txt 2>/dev/null || true
+          tail -20 build.log 2>/dev/null || true
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
