@@ -33,8 +33,10 @@ jobs:
       - name: Show build errors
         if: failure()
         run: |
-          grep -iE "^E:|error|cannot|failed" build.log | tail -40 | sed 's/^/::error::/' || echo "::error::no matched lines"
-          tail -30 build.log | sed 's/^/::error::tail: /'
+          echo "--- matched error lines ---"
+          grep -inE "E: |error|unrecognized|not found|failed" build.log | tail -30 | sed 's/^/::error::/' || true
+          echo "--- last 40 lines ---"
+          tail -40 build.log | sed 's/^/::error::tail: /'
 
       - name: Show build summary
         if: always()
