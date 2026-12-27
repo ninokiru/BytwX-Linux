@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # BytwX Linux — one-shot build wrapper (L1).
-# Usage: sudo ./build.sh  (or: sudo bash ./build.sh)
+# Usage: ./build.sh            (root — CI container, Debian 13)
+#        sudo ./build.sh       (Debian/Ubuntu host)
 # Result: bytwx-linux-amd64.hybrid.iso + SHA256SUMS.txt in the repo root.
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "error: live-build needs root (debootstrap mounts). Run: sudo $0" >&2
+    if command -v sudo >/dev/null; then
+        exec sudo bash "$0" "$@"
+    fi
+    echo "error: live-build needs root (debootstrap mounts)." >&2
     exit 1
 fi
 
@@ -28,7 +32,7 @@ fi
 
 mv -f "$SRC_ISO" "$ISO"
 
-# Acceptance E: exists, size > 0, checksum generated and verified.
+# Acceptance: exists, size > 0 and plausible, checksum generated and verified.
 SIZE=$(stat -c %s "$ISO")
 if [ "$SIZE" -le 0 ]; then
     echo "BUILD FAILED: ISO size is $SIZE" >&2

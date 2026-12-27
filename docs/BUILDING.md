@@ -1,8 +1,12 @@
 # Building BytwX Linux (L1)
 
 ## Host requirements
-- Debian-based host (Debian 12+, Ubuntu 22.04+) with `sudo`
+- **Debian 13 (trixie) host** — live-build from Debian 13; Ubuntu's live-build
+  (3.0~a57) rejects trixie-era options and must not be used.
 - ~15 GB free disk, internet access to deb.debian.org
+- CI builds inside a privileged `debian:trixie` container — reproduce
+  locally with any OCI runtime:
+  `docker run --privileged -v "$PWD":/src -w /src debian:trixie ./build.sh`
 
 ## Steps
 ```sh

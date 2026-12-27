@@ -1,6 +1,11 @@
 #!/bin/sh
 # BytwX Linux — live-build configuration (L1: Distribution Foundation).
 # Invoked by `lb config` (standard live-build convention).
+#
+# Options verified against Debian 13 live-build (1:20250505+deb13u1):
+# --bootloaders "syslinux,grub-efi" = one BIOS (isolinux) + one UEFI (GRUB)
+# bootloader for iso-hybrid — exactly one of each, per lb_config(1).
+# Live username goes through bootappend-live (username=), not an lb option.
 set -e
 
 lb config noauto \
@@ -11,12 +16,11 @@ lb config noauto \
     --system live \
     --binary-images iso-hybrid \
     --bootloaders "syslinux,grub-efi" \
-    --bootappend-live "boot=live components quiet hostname=bytwx" \
+    --bootappend-live "boot=live components quiet hostname=bytwx username=bytwx" \
     --debian-installer none \
     --iso-volume "BytwX-Linux" \
     --iso-application "BytwX Linux" \
     --iso-publisher "BytwX; https://github.com/ninokiru/BytwX-Linux; https://github.com/ninokiru/BytwX-Linux" \
-    --username bytwx \
     --mirror-bootstrap http://deb.debian.org/debian \
     --mirror-binary http://deb.debian.org/debian \
     --mirror-chroot-security http://security.debian.org/debian-security \

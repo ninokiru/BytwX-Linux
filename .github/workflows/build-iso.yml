@@ -12,26 +12,61 @@ permissions:
 
 jobs:
   build:
+    # Build the Debian 13 image with Debian 13 tooling — the Ubuntu 24.04
+    # live-build (3.0~a57) rejects trixie-era options (--bootloaders, …).
     runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
 
+      - name: Prove build environment is Debian 13
+        run: |
+          cat /etc/os-release
+          grep -q "VERSION_ID=\"13\"" /etc/os-release || {
+            echo "::error::container is not Debian 13"; exit 1; }
+
       - name: Install live-build toolchain
         run: |
-          sudo apt-get update
-          sudo apt-get install -y live-build debootstrap \
-            || (sleep 10 && sudo apt-get update && sudo apt-get install -y live-build debootstrap)
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            live-build debootstrap xorriso mtools squashfs-tools \
+            syslinux grub-efi-amd64-bin grub-pc-bin
 
       - name: Record tool versions
         run: |
           lb --version
           debootstrap --version
+          xorriso --version 2>/dev/null | head -1
+
+      # Preflight: fail at config time, before a multi-minute chroot build.
+      - name: Preflight — verify lb options exist in this live-build
+        run: |
+          lb config --help 2>&1 | tee /tmp/lbhelp.txt
+          for opt in --bootloaders --binary-images --bootappend-live \
+                     --distribution --architecture --mirror-bootstrap; do
+            grep -q -- "$opt" /tmp/lbhelp.txt || {
+              echo "::error::live-build does not support $opt"; exit 1; }
+          done
+
+      - name: Preflight — verify packages exist in Debian 13
+        run: |
+          apt-cache policy linux-image-amd64 live-boot live-config \
+            syslinux grub-efi-amd64 grub-pc-bin firmware-linux-free \
+            | grep -E "^(linux|live|syslinux|grub|firmware)|Candidate:" | head -40
+          for p in linux-image-amd64 live-boot live-config syslinux \
+                   grub-efi-amd64 grub-pc-bin firmware-linux-free; do
+            cand=$(apt-cache policy "$p" | awk '/Candidate:/{print $2}')
+            [ "$cand" != "(none)" ] || {
+              echo "::error::package missing in trixie: $p"; exit 1; }
+          done
 
       - name: Build live ISO (L1)
         shell: bash
         run: |
           set -o pipefail
-          sudo bash ./build.sh 2>&1 | tee build.log
+          ./build.sh 2>&1 | tee build.log
 
       - name: Show build errors
         if: failure()
@@ -41,14 +76,13 @@ jobs:
           echo "--- last 40 lines ---"
           tail -40 build.log | sed 's/^/::error::tail: /'
 
-      - name: Verify build acceptance (E.1-E.5)
+      - name: Verify build acceptance (exists, size, checksum)
         run: |
           test -f bytwx-linux-amd64.hybrid.iso || { echo "::error::ISO missing"; exit 1; }
           SIZE=$(stat -c %s bytwx-linux-amd64.hybrid.iso)
           echo "ISO size: $SIZE bytes"
           [ "$SIZE" -gt 100000000 ] || { echo "::error::ISO too small ($SIZE)"; exit 1; }
           sha256sum -c SHA256SUMS.txt
-          echo "ISO_PATH=bytwx-linux-amd64.hybrid.iso" >> "$GITHUB_ENV"
 
       - name: Show build summary
         if: always()
