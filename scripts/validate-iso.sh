@@ -63,13 +63,26 @@ if command -v xorriso >/dev/null; then
   # Kernel/initrd carry versioned names on Debian live (live/vmlinuz-<ver>) —
   # check with wildcards, not exact names.
   for f in /boot/grub/grub.cfg /isolinux/isolinux.bin \
-           /live/filesystem.squashfs /EFI/boot; do
+           /live/filesystem.squashfs; do
     if xorriso -indev "$ISO" -find "$f" 2>/dev/null | grep -q .; then
       record PASS "ISO contains $f"
     else
       record FAIL "ISO missing $f"
     fi
   done
+  # EFI: Debian live trixie places grub at /EFI/debian/grubx64.efi (not
+  # /EFI/boot) — check the EFI tree + a grub EFI binary by name.
+  if xorriso -indev "$ISO" -find /EFI 2>/dev/null | grep -q .; then
+    record PASS "EFI system tree present"
+  else
+    record FAIL "no EFI tree on ISO"
+  fi
+  if xorriso -indev "$ISO" -find /EFI -name 'grubx64.efi' 2>/dev/null | grep -q . \
+     || xorriso -indev "$ISO" -find /EFI -name 'bootx64.efi' 2>/dev/null | grep -q .; then
+    record PASS "grub EFI binary present"
+  else
+    record FAIL "no grub EFI binary under /EFI"
+  fi
   if xorriso -indev "$ISO" -find /live -name 'vmlinuz*' 2>/dev/null | grep -q .; then
     record PASS "kernel present on live filesystem"
   else
