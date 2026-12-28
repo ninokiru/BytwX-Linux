@@ -87,6 +87,11 @@ jobs:
       - name: Validate ISO structure
         run: bash scripts/validate-iso.sh bytwx-linux-amd64.hybrid.iso validation-report.txt
 
+      - name: Show validation failures
+        if: failure()
+        run: |
+          cat validation-report.txt 2>/dev/null | sed 's/^/::error::/' || echo "::error::report missing"
+
       - name: Verify build acceptance (exists, size, checksum)
         run: |
           test -f bytwx-linux-amd64.hybrid.iso || { echo "::error::ISO missing"; exit 1; }
