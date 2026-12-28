@@ -28,6 +28,12 @@ the input for the L1 boot checklist (`docs/LAYER-PLAN.md`).
 See `docs/LAYER-PLAN.md` §L1 acceptance. Record results there, not in
 commit messages.
 
+## Bootloader patch
+`scripts/patch-bootloaders.sh` (run by CI before build) copies live-build's
+stock bootloader configs and enables unattended boot: isolinux serial +
+5 s timeout, GRUB serial terminal + 5 s timeout. Verified failure mode:
+without this, isolinux/GRUB menus block forever in headless QEMU.
+
 ## Notes
 - `live-build` requires root (debootstrap mounts pseudo-filesystems).
 - The image is a console system in L1 by design: the desktop layer (L2) adds

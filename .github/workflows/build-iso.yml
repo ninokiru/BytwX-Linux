@@ -24,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Patch bootloaders (unattended boot + serial — verified CI failure mode)
+        run: bash scripts/patch-bootloaders.sh
+
       - name: Prove build environment is Debian 13
         run: |
           cat /etc/os-release
