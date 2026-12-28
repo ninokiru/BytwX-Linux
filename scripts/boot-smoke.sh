@@ -2,17 +2,25 @@
 # BytwX Linux — QEMU boot smoke test (L1, software emulation; GitHub hosted
 # runners have no KVM, so TCG is used — slower but real).
 #
-# Usage: ./scripts/boot-smoke.sh <bios|uefi> <iso> <log-out>
+# Modes:
+#   direct <iso> <log>  Extract kernel/initrd from the ISO (xorriso -osirrox)
+#                       and boot with -kernel/-initrd/-append. Bypasses the
+#                       bootloader entirely: this verifies kernel + live
+#                       rootfs + systemd + getty, deterministically, without
+#                       depending on isolinux/GRUB menu behavior in -nographic.
+#   bios   <iso> <log>  Firmware-path boot (SeaBIOS + isolinux). Informational:
+#                       a menu-wait in an invisible VGA console can stall it.
+#   uefi   <iso> <log>  Firmware-path boot (OVMF + GRUB). Informational.
 #
-# Pass criteria: the serial console shows the live system reaching a getty
-# login prompt ("login:") — which proves kernel + initramfs + live rootfs
-# mount + systemd multi-user. It does NOT prove desktop functionality.
+# Pass criteria (all modes): serial console shows a getty login prompt —
+# proving kernel + initramfs + live rootfs mount + systemd multi-user.
+# It does NOT prove desktop functionality.
 set -uo pipefail
 
-MODE="${1:?usage: boot-smoke.sh <bios|uefi> <iso> <log-out>}"
-ISO="${2:?usage: boot-smoke.sh <bios|uefi> <iso> <log-out>}"
+MODE="${1:?usage: boot-smoke.sh <direct|bios|uefi> <iso> <log-out>}"
+ISO="${2:?usage: boot-smoke.sh <direct|bios|uefi> <iso> <log-out>}"
 LOG="${3:-/tmp/serial-$MODE.log}"
-TIMEOUT_SECS="${BOOT_TIMEOUT:-600}"
+TIMEOUT_SECS="${BOOT_TIMEOUT:-900}"
 
 [ -f "$ISO" ] || { echo "ISO not found: $ISO" >&2; exit 2; }
 command -v qemu-system-x86_64 >/dev/null || { echo "qemu-system-x86_64 missing" >&2; exit 2; }
@@ -25,14 +33,33 @@ QEMU_ARGS=(qemu-system-x86_64
     -monitor none
     -cdrom "$ISO")
 
-if [ "$MODE" = "uefi" ]; then
-    OVMF=""
-    for p in /usr/share/OVMF/OVMF_CODE.fd /usr/share/ovmf/OVMF.fd; do
-        [ -f "$p" ] && OVMF="$p" && break
-    done
-    [ -n "$OVMF" ] || { echo "OVMF firmware not found (apt install ovmf)" >&2; exit 2; }
-    QEMU_ARGS+=(-bios "$OVMF")
-fi
+case "$MODE" in
+    direct)
+        TMPDIR_BOOT=$(mktemp -d)
+        xorriso -osirrox on -indev "$ISO" \
+            -extract /live "$TMPDIR_BOOT" >/dev/null 2>&1
+        KERNEL=$(find "$TMPDIR_BOOT" -name 'vmlinuz*' | head -1)
+        INITRD=$(find "$TMPDIR_BOOT" -name 'initrd.img*' | head -1)
+        [ -n "$KERNEL" ] && [ -n "$INITRD" ] || {
+            echo "boot-smoke[direct]: cannot extract kernel/initrd from ISO" >&2
+            exit 2; }
+        echo "boot-smoke[direct]: kernel=$(basename "$KERNEL") initrd=$(basename "$INITRD")"
+        # No `quiet`: serial must show the full boot for diagnosis.
+        QEMU_ARGS+=(-kernel "$KERNEL" -initrd "$INITRD"
+            -append "boot=live components hostname=bytwx username=bytwx console=ttyS0,115200 console=tty0")
+        ;;
+    bios)
+        ;; # SeaBIOS + isolinux, default firmware
+    uefi)
+        OVMF=""
+        for p in /usr/share/OVMF/OVMF_CODE.fd /usr/share/ovmf/OVMF.fd; do
+            [ -f "$p" ] && OVMF="$p" && break
+        done
+        [ -n "$OVMF" ] || { echo "OVMF firmware not found (apt install ovmf)" >&2; exit 2; }
+        QEMU_ARGS+=(-bios "$OVMF")
+        ;;
+    *) echo "unknown mode: $MODE" >&2; exit 2;;
+esac
 
 echo "boot-smoke[$MODE]: starting qemu (TCG), timeout ${TIMEOUT_SECS}s"
 "${QEMU_ARGS[@]}" > "$LOG" 2>&1 &
@@ -58,12 +85,17 @@ wait "$QPID" 2>/dev/null || true
 echo "boot-smoke[$MODE]: --- last 30 serial lines ---"
 tail -30 "$LOG" || true
 
+# Diagnostic markers as annotations (cap: 10/step — emit last few only).
+if [ "$RESULT" != "login prompt reached" ]; then
+    tail -6 "$LOG" | sed 's/^/::warning::serial: /' || true
+fi
+
 if grep -qE "login:" "$LOG"; then
     echo "boot-smoke[$MODE]: PASS — $RESULT"
     exit 0
 fi
 
-if grep -qiE "Welcome to Debian|Reached target" "$LOG"; then
+if grep -qiE "Welcome to Debian|Reached target|Starting Live" "$LOG"; then
     echo "boot-smoke[$MODE]: PARTIAL — systemd started but no getty on serial"
     exit 3
 fi
