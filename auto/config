@@ -7,6 +7,9 @@
 # --bootloaders "syslinux,grub-efi" = one BIOS (isolinux) + one UEFI (GRUB)
 # bootloader for iso-hybrid — exactly one of each, per lb_config(1).
 # Live username goes through bootappend-live (username=), not an lb option.
+# console=ttyS0 LAST => serial is /dev/console: systemd spawns getty there and
+# kernel/systemd logs reach serial — required for the CI QEMU boot smoke test
+# (QEMU -nographic) and headless debugging; tty1 keeps interactive getty.
 set -e
 
 lb config noauto \
@@ -17,7 +20,7 @@ lb config noauto \
     --system live \
     --binary-image iso-hybrid \
     --bootloaders "syslinux,grub-efi" \
-    --bootappend-live "boot=live components quiet hostname=bytwx username=bytwx" \
+    --bootappend-live "boot=live components quiet hostname=bytwx username=bytwx console=tty0 console=ttyS0,115200" \
     --debian-installer none \
     --iso-volume "BytwX-Linux" \
     --iso-application "BytwX Linux" \

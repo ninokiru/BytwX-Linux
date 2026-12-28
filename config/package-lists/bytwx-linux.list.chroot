@@ -19,6 +19,15 @@ grub-pc-bin
 syslinux
 syslinux-common
 
+# Networking (audit finding: live system had no DHCP/Ethernet path at all)
+ifupdown
+isc-dhcp-client
+iproute2
+
+# System services baseline (audit finding: dbus/locales assumed, never listed)
+dbus
+locales
+
 # Maintenance baseline for L1 validation on real hardware
 nano
 less

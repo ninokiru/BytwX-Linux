@@ -17,6 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-26.04
+    timeout-minutes: 60
     container:
       image: debian:trixie
       options: --privileged
@@ -35,14 +36,16 @@ jobs:
           apt-get install -y --no-install-recommends \
             live-build debootstrap xorriso mtools squashfs-tools \
             syslinux grub-efi-amd64-bin grub-pc-bin \
-            git ca-certificates bash coreutils findutils
+            git ca-certificates bash coreutils findutils \
+            file fdisk qemu-system-x86 ovmf
 
       - name: Record tool versions
         run: |
-          echo "runner OS: (host) ubuntu-26.04 | container: $(. /etc/os-release && echo "$PRETTY_NAME")"
+          echo "container: $(. /etc/os-release && echo "$PRETTY_NAME")"
           lb --version
           debootstrap --version
           xorriso --version 2>/dev/null | head -1
+          qemu-system-x86_64 --version | head -1
 
       # Preflight: fail at config time, before a multi-minute chroot build.
       - name: Preflight — verify lb options exist in this live-build
@@ -58,11 +61,9 @@ jobs:
 
       - name: Preflight — verify packages exist in Debian 13
         run: |
-          apt-cache policy linux-image-amd64 live-boot live-config \
-            syslinux grub-efi-amd64 grub-pc-bin firmware-linux-free \
-            | grep -E "^[a-z]|Candidate:" | head -40
           for p in linux-image-amd64 live-boot live-config syslinux \
-                   grub-efi-amd64 grub-pc-bin firmware-linux-free; do
+                   grub-efi-amd64 grub-pc-bin firmware-linux-free \
+                   ifupdown isc-dhcp-client dbus locales; do
             cand=$(apt-cache policy "$p" | awk '/Candidate:/{print $2}')
             [ "$cand" != "(none)" ] || {
               echo "::error::package missing in trixie: $p"; exit 1; }
@@ -82,6 +83,10 @@ jobs:
           echo "--- last 40 lines ---"
           tail -40 build.log | sed 's/^/::error::tail: /'
 
+      # ---- ISO structure validation (section 4/7) — separate step ----
+      - name: Validate ISO structure
+        run: ./scripts/validate-iso.sh bytwx-linux-amd64.hybrid.iso validation-report.txt
+
       - name: Verify build acceptance (exists, size, checksum)
         run: |
           test -f bytwx-linux-amd64.hybrid.iso || { echo "::error::ISO missing"; exit 1; }
@@ -97,21 +102,61 @@ jobs:
           cat SHA256SUMS.txt 2>/dev/null || true
           tail -20 build.log 2>/dev/null || true
 
-      - name: Upload build log (always — failure diagnosis)
+      - name: Upload logs and reports (always — failure diagnosis)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bytwx-linux-build-log
-          path: build.log
+          name: bytwx-linux-build-logs
+          path: |
+            build.log
+            validation-report.txt
+            boot-bios.log
+            boot-uefi.log
+            serial-bios.log
+            serial-uefi.log
           retention-days: 14
           if-no-files-found: ignore
 
-      - name: Upload ISO artifact (gated on verification)
+      # ---- QEMU boot smoke tests (section 8) — TCG, no KVM on runners ----
+      - name: Boot smoke test (BIOS)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./scripts/boot-smoke.sh bios bytwx-linux-amd64.hybrid.iso serial-bios.log \
+            2>&1 | tee boot-bios.log
+          grep -qE "PASS" boot-bios.log || {
+            echo "::warning::BIOS boot smoke test did not reach login (see boot-bios.log artifact)"; }
+
+      - name: Boot smoke test (UEFI)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./scripts/boot-smoke.sh uefi bytwx-linux-amd64.hybrid.iso serial-uefi.log \
+            2>&1 | tee boot-uefi.log
+          grep -qE "PASS" boot-uefi.log || {
+            echo "::warning::UEFI boot smoke test did not reach login (see boot-uefi.log artifact)"; }
+
+      - name: Boot test verdict (honest gate)
+        run: |
+          BIOS=$(grep -cE "boot-smoke\[bios\]: PASS" boot-bios.log || true)
+          UEFI=$(grep -cE "boot-smoke\[uefi\]: PASS" boot-uefi.log || true)
+          echo "boot verdict: BIOS=$BIOS UEFI=$UEFI (2 required for full PASS)"
+          if [ "$BIOS" -ge 1 ] && [ "$UEFI" -ge 1 ]; then
+            echo "L1 BOOT VALIDATION: PASS (both firmware modes reached getty)"
+            echo "L1_BOOT_STATUS=pass" >> "$GITHUB_ENV"
+          else
+            echo "L1 BOOT VALIDATION: PARTIAL/FAIL — recorded in artifacts; not auto-passed"
+            echo "L1_BOOT_STATUS=partial" >> "$GITHUB_ENV"
+            exit 1
+          fi
+
+      - name: Upload ISO artifact (gated on validation)
         uses: actions/upload-artifact@v4
         with:
           name: bytwx-linux-amd64-iso
           path: |
             bytwx-linux-amd64.hybrid.iso
             SHA256SUMS.txt
+            validation-report.txt
           retention-days: 14
           if-no-files-found: error
