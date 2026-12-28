@@ -17,7 +17,12 @@ record() { # status name detail
   LINES+=("[$status] $name${detail:+ — $detail}")
   case "$status" in
     PASS) PASS=$((PASS+1));;
-    FAIL) FAIL=$((FAIL+1));;
+    FAIL)
+      FAIL=$((FAIL+1))
+      # Emit at record-time so the exact failing check lands in annotations
+      # (step-level annotation cap makes end-of-run dumps unreliable).
+      echo "::error::VALIDATION FAIL: $name${detail:+ — $detail}"
+      ;;
   esac
 }
 
