@@ -188,5 +188,7 @@ jobs:
             bytwx-linux-amd64.hybrid.iso
             SHA256SUMS.txt
             validation-report.txt
+            package-manifest.txt
+            build-info.txt
           retention-days: 14
           if-no-files-found: error

@@ -113,6 +113,21 @@ else
   record FAIL "SHA256SUMS.txt missing"
 fi
 
+# Package manifest: extract from the squashfs and verify it is populated.
+if command -v unsquashfs >/dev/null && command -v xorriso >/dev/null; then
+    xorriso -indev "$ISO" -osirrox on         -extract /live/filesystem.squashfs /tmp/filesystem.squashfs >/dev/null 2>&1
+    if unsquashfs -f -o 0 -d /tmp/bytwx-sq /tmp/filesystem.squashfs         /etc/bytwx/package-manifest.txt >/dev/null 2>&1         && [ -s /tmp/bytwx-sq/etc/bytwx/package-manifest.txt ]; then
+        PKGS=$(wc -l < /tmp/bytwx-sq/etc/bytwx/package-manifest.txt)
+        record PASS "package manifest present" "$PKGS packages"
+        cp /tmp/bytwx-sq/etc/bytwx/package-manifest.txt package-manifest.txt
+        cp /tmp/bytwx-sq/etc/bytwx/build-info.txt build-info.txt 2>/dev/null || true
+    else
+        record FAIL "package manifest missing/empty in squashfs"
+    fi
+else
+    record FAIL "unsquashfs unavailable"
+fi
+
 # No obvious secrets embedded (live shadow check on the squashfs path list is
 # a live-boot manual item; here we check nothing credential-like sits in the
 # ISO root/grub configs).
