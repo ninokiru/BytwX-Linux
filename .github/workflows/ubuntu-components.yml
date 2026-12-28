@@ -1,0 +1,96 @@
+name: Components on Ubuntu 26.04
+
+# Phase 0 (0.1): verify the existing BytwX components actually BUILD and
+# PASS their tests on the Ubuntu 26.04 toolchain (Qt 6.10, Rust 1.93) —
+# not merely that packages exist in the archive.
+# Component sources are cloned at recorded SHAs; upgrades to release tags
+# happen as those are cut. Required tier for Phase 0 exit.
+on:
+  push:
+    branches: [main, 'migration/**']
+    paths:
+      - '.github/workflows/ubuntu-components.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  components:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ubuntu 26.04 toolchain (verified versions)
+        run: |
+          set -e
+          cat /etc/os-release | grep -q 'VERSION_ID="26.04"' || {
+            echo "::error::runner is not Ubuntu 26.04"; exit 1; }
+          sudo apt-get update
+          sudo apt-get install -y \
+            qt6-base-dev qt6-declarative-dev qml6-module-qtquick \
+            qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-templates qml6-module-qtquick-window \
+            qt6-wayland libgl1-mesa-dev cmake ninja-build g++ \
+            rustc cargo dbus git
+          echo "Qt: $(qmake6 -query QT_VERSION 2>/dev/null || dpkg-query -W -f='${Version}' qt6-base-dev)"
+          echo "Rust: $(rustc --version)"
+          echo "Cargo: $(cargo --version)"
+
+      - name: Record component SHAs (provenance)
+        run: |
+          mkdir -p src
+          for repo in BytwX-Design-System BytwX-Platform-Core BytwX-Desktop BytwX-Applications; do
+            git clone --depth 1 "https://github.com/ninokiru/$repo.git" "src/$repo"
+            sha=$(git -C "src/$repo" rev-parse HEAD)
+            echo "$repo @ $sha" | tee -a component-shas.txt
+          done
+
+      # --- Rust Platform Core: build + unit + integration (fault tests) ---
+      - name: Platform Core — build & test (Rust on Ubuntu 26.04)
+        run: |
+          cd src/BytwX-Platform-Core
+          cargo build --locked --workspace
+          cargo test --workspace --lib --bins
+          dbus-run-session -- cargo test --workspace --tests
+
+      # --- Design-System: build + runtime tests on Qt 6.10 ---
+      - name: Design System — build & test (Qt 6.10)
+        run: |
+          cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON -DBYTWX_BUILD_GALLERY=OFF
+          cmake --build build/ds
+          ctest --test-dir build/ds --output-on-failure
+
+      # --- Desktop: build against the same DS tree (submodule aligned) ---
+      - name: Desktop — build (Qt 6.10)
+        run: |
+          cd src/BytwX-Desktop
+          # align submodule to the DS commit under test
+          git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
+          git submodule update --init --reference ../../BytwX-Design-System external/BytwX-Design-System 2>/dev/null || \
+            git submodule update --init external/BytwX-Design-System || true
+          cd ..
+          cmake -S BytwX-Desktop -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF || {
+            echo "::warning::Desktop configure failed — capture for Phase 0 report"; exit 1; }
+          cmake --build build/desktop
+
+      # --- Applications: build + unit tests ---
+      - name: Applications — build & test (Qt 6.10)
+        run: |
+          cmake -S src/BytwX-Applications -B build/apps -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON
+          cmake --build build/apps
+          ctest --test-dir build/apps --output-on-failure
+
+      - name: Upload component build report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-components-report
+          path: |
+            component-shas.txt
+          retention-days: 30

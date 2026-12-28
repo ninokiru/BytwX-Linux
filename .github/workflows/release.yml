@@ -130,6 +130,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Attest build provenance (ISO)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: bytwx-linux-amd64.hybrid.iso
+
       - name: Upload logs (always — diagnosis)
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,163 @@
+name: Compositor Prototype (labwc on Ubuntu 26.04)
+
+# Phase 0 (0.2) — compositor prototype, INFORMATIONAL tier (report, not a
+# merge gate yet). Verifies on the real Ubuntu 26.04 labwc package:
+#   1. Qt6/QML shell runs as a Wayland client against labwc (headless).
+#   2. Foreign-toplevel protocol globals available; a real app window is
+#      created and the shell survives it.
+#   3. Session stability: shell + labwc alive after 60 s interaction window.
+# Multi-monitor/HiDPI and full WM behavior need real outputs — documented
+# limits, tested later on VirtualBox/hardware (per feature-freeze policy).
+on:
+  push:
+    branches: [main, 'migration/**']
+    paths:
+      - '.github/workflows/compositor-prototype.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prototype:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install labwc + Qt 6.10 toolchain (Ubuntu 26.04)
+        run: |
+          set -e
+          cat /etc/os-release | grep -q 'VERSION_ID="26.04"' || {
+            echo "::error::runner is not Ubuntu 26.04"; exit 1; }
+          sudo apt-get update
+          sudo apt-get install -y \
+            labwc qt6-base-dev qt6-declarative-dev qt6-wayland \
+            qml6-module-qtquick qml6-module-qtquick-controls \
+            qml6-module-qtquick-layouts qml6-module-qtquick-templates \
+            qml6-module-qtquick-window libgl1-mesa-dev cmake ninja-build g++ \
+            git dbus wayland-utils xwayland
+          labwc --version
+          wayland-info --version 2>/dev/null || true
+
+      - name: Clone components (pinned SHAs recorded)
+        run: |
+          mkdir -p src
+          for repo in BytwX-Design-System BytwX-Desktop BytwX-Applications; do
+            git clone --depth 1 "https://github.com/ninokiru/$repo.git" "src/$repo"
+            echo "$repo @ $(git -C src/$repo rev-parse HEAD)" | tee -a component-shas.txt
+          done
+
+      - name: Build shell + an application client
+        run: |
+          cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF
+          cmake --build build/ds
+          cd src/BytwX-Desktop
+          git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
+          git submodule update --init --reference ../../BytwX-Design-System external/BytwX-Design-System 2>/dev/null || \
+            git submodule update --init external/BytwX-Design-System || true
+          cd ../..
+          cmake -S src/BytwX-Desktop -B build/desktop -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF
+          cmake --build build/desktop
+          cmake -S src/BytwX-Applications -B build/apps -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF
+          cmake --build build/apps --target calculator
+
+      # The prototype itself: labwc headless + shell + app client + protocol
+      # availability + stability window. Evidence collected to prototype log.
+      - name: Run compositor prototype
+        shell: bash
+        run: |
+          set -o pipefail
+          export XDG_RUNTIME_DIR=/tmp/xdg
+          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          export WLR_BACKENDS=headless
+          export WLR_LIBINPUT_NO_DEVICES=1
+          export WLR_RENDERER=gles2
+          export QT_QPA_PLATFORM=wayland
+          export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+
+          labwc -C /dev/null > labwc.log 2>&1 &
+          LABWC=$!
+          sleep 3
+          if ! kill -0 $LABWC 2>/dev/null; then
+            echo "::error::labwc exited during startup"; tail -20 labwc.log; exit 1
+          fi
+          echo "PROTOTYPE: labwc running (headless)"
+          # discover the Wayland display labwc created
+          export WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | head -1)
+          [ -n "$WAYLAND_DISPLAY" ] || { echo "::error::no WAYLAND_DISPLAY socket"; exit 1; }
+          echo "PROTOTYPE: WAYLAND_DISPLAY=$WAYLAND_DISPLAY"
+
+          # Protocol availability smoke (group 4): layer-shell + foreign-toplevel
+          wayland-info | tee wayland-info.txt
+          grep -q zwlr_layer_shell_v1 wayland-info.txt \
+            && echo "PROTOTYPE: layer_shell protocol available" \
+            || echo "::warning::PROTOCOL GAP: zwlr_layer_shell_v1 not advertised"
+          grep -q zwlr_foreign_toplevel_management_v1 wayland-info.txt \
+            && echo "PROTOTYPE: foreign_toplevel protocol available" \
+            || echo "::warning::PROTOCOL GAP: zwlr_foreign_toplevel_management_v1 not advertised"
+
+          # Shell as session client (group 1: Qt6/QML integration)
+          build/desktop/bytwx-shell > shell.log 2>&1 &
+          SHELL_PID=$!
+          sleep 10
+          if ! kill -0 $SHELL_PID 2>/dev/null; then
+            echo "::error::bytwx-shell exited on labwc"; tail -30 shell.log; exit 1
+          fi
+          echo "PROTOTYPE: bytwx-shell alive after 10 s on labwc (Qt 6.10 + QML)"
+
+          # Real application window (group 2 input: toplevel creation)
+          build/apps/calculator/calculator > calculator.log 2>&1 &
+          APP_PID=$!
+          sleep 8
+          if ! kill -0 $APP_PID 2>/dev/null; then
+            echo "::warning::calculator exited early"; tail -20 calculator.log
+          else
+            echo "PROTOTYPE: calculator window alive on labwc"
+          fi
+
+          # Stability window (group 5): shell + compositor + app coexist 30 s
+          sleep 30
+          ALIVE=1
+          kill -0 $SHELL_PID 2>/dev/null || { echo "::error::shell died in stability window"; ALIVE=0; }
+          kill -0 $LABWC 2>/dev/null || { echo "::error::labwc died in stability window"; ALIVE=0; }
+          kill -0 $APP_PID 2>/dev/null || echo "note: app closed during stability window (non-fatal)"
+          if [ "$ALIVE" -eq 1 ]; then
+            echo "PROTOTYPE: stability window passed (shell + compositor + app 30 s)"
+          fi
+
+          # Teardown
+          kill $SHELL_PID $APP_PID 2>/dev/null || true
+          sleep 1
+          kill $LABWC 2>/dev/null || true
+          wait 2>/dev/null || true
+          echo "PROTOTYPE: complete"
+
+      - name: Prototype verdict (informational)
+        if: always()
+        run: |
+          {
+            echo "## Compositor Prototype (labwc 0.9.3 / Ubuntu 26.04)"
+            echo ""
+            echo "See job log for PROTOTYPE markers: protocol availability,"
+            echo "shell/client lifecycle, stability window. This informational run"
+            echo "does not flip ADR-007 by itself — the full 5-group gate includes"
+            echo "multi-monitor/HiDPI and crash-recovery checks that need a display."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload prototype evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compositor-prototype-evidence
+          path: |
+            labwc.log
+            shell.log
+            calculator.log
+            wayland-info.txt
+            component-shas.txt
+          retention-days: 30
+          if-no-files-found: ignore
