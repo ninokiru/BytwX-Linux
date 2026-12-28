@@ -70,8 +70,9 @@ jobs:
       - name: Show component build errors
         if: failure()
         run: |
-          grep -iE "error|CMake Error" desktop-*.log 2>/dev/null | head -30 | sed 's/^/::error::/' || true
-          tail -20 desktop-configure.log 2>/dev/null | sed 's/^/::error::cfg: /' || true
+          grep -iE "error|CMake Error" desktop-*.log 2>/dev/null | head -20 | sed 's/^/::error::/' || true
+          tail -25 desktop-configure.log 2>/dev/null | sed 's/^/::error::cfg: /' || true
+          tail -15 desktop-build.log 2>/dev/null | sed 's/^/::error::build: /' || true
 
       - name: Run compositor prototype
         shell: bash
