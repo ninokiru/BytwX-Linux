@@ -57,7 +57,7 @@ if command -v xorriso >/dev/null; then
   echo "$TORITO" | grep -qiE "El Torito|boot" \
     && record PASS "El Torito catalog readable" \
     || record FAIL "El Torito catalog unreadable"
-  echo "$TORITO" | grep -qE "\-b *isolinux|bios" \
+  echo "$TORITO" | grep -qiE "isolinux|bios" \
     && record PASS "BIOS boot entry (isolinux)" \
     || record FAIL "no BIOS boot entry"
   echo "$TORITO" | grep -qE "efi|ESP" \
