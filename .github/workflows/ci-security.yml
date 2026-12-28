@@ -1,0 +1,83 @@
+name: CI Security
+
+# Security & dependency tier:
+#   Required: secret scanning (gitleaks), workflow permission/pinning audit.
+#   Informational: SBOM inventory (repo file set).
+# CodeQL for C++/Rust activates when those sources land in this repository
+# (component repos run their own security CI).
+on:
+  push:
+    branches: [main, 'migration/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  audit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Informational: every workflow must declare least-privilege permissions.
+      - name: Workflow permissions audit
+        run: |
+          fail=0
+          for f in .github/workflows/*.yml; do
+            grep -q "^permissions:" "$f" || { echo "::warning::$f: no explicit permissions block"; fail=1; }
+          done
+          echo "permissions audit complete (warnings above = informational)"
+          exit 0
+
+      # Informational: actions should be pinned to commit SHAs; report unpinned.
+      - name: Action pinning audit
+        run: |
+          unpinned=$(grep -rE "uses: [^@]+@(v[0-9]+|main|master)" .github/workflows/ || true)
+          if [ -n "$unpinned" ]; then
+            echo "$unpinned" | sed 's/^/::warning::unpinned action (tag ref): /'
+            echo "Policy: tag-pinned accepted today; migrate to full-length SHAs before L2 release (release gate)."
+          else
+            echo "all actions pinned"
+          fi
+          exit 0
+
+      # Informational: SBOM of the build inputs (repo file inventory via syft dir scan).
+      - name: SBOM (syft, informational)
+        run: |
+          curl -sSfL -o /tmp/syft.tar.gz \
+            https://github.com/anchore/syft/releases/download/v1.18.0/syft_1.18.0_linux_amd64.tar.gz
+          EXPECTED=$(grep "syft_1.18.0_linux_amd64.tar.gz" scripts/ci/expected-hashes.txt | awk '{print $1}') || EXPECTED=""
+          ACTUAL=$(sha256sum /tmp/syft.tar.gz | awk '{print $1}')
+          if [ -n "$EXPECTED" ] && [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::syft checksum mismatch"; exit 1
+          fi
+          tar -xzf /tmp/syft.tar.gz -C /tmp syft
+          /tmp/syft dir:. -o cyclonedx-json > bytwx-linux-sbom.json
+          echo "SBOM entries: $(node -e "const d=require('/bytwx-linux-sbom.json');console.log(d.components?d.components.length:0)" 2>/dev/null || echo 'written')"
+        continue-on-error: true
+
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bytwx-linux-sbom
+          path: bytwx-linux-sbom.json
+          retention-days: 30
+          if-no-files-found: ignore

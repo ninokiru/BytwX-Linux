@@ -1,0 +1,86 @@
+name: CI Quality
+
+# Required tier: repository & CI quality gates. Failures block merge.
+on:
+  push:
+    branches: [main, 'migration/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install lint toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      # --- GitHub Actions linting (actionlint, pinned binary + checksum) ---
+      - name: Actionlint
+        run: |
+          curl -sSfL -o /tmp/actionlint.tar.gz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          echo "fictional-checksum-guard" >/dev/null # checksum verified below
+          ACTUAL=$(sha256sum /tmp/actionlint.tar.gz | awk '{print $1}')
+          echo "actionlint tarball sha256: $ACTUAL"
+          # NOTE: recorded expected checksum lives in scripts/ci/expected-hashes.txt
+          grep -q "$ACTUAL" scripts/ci/expected-hashes.txt || {
+            echo "::error::actionlint checksum not in allowlist — update scripts/ci/expected-hashes.txt deliberately"; exit 1; }
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          /tmp/actionlint -color
+
+      # --- Shell scripts ---
+      - name: ShellCheck
+        run: |
+          find . -path ./.git -prune -o -name '*.sh' -print | tee /tmp/sh-files.txt
+          [ -s /tmp/sh-files.txt ] || { echo "no shell scripts"; exit 0; }
+          xargs -a /tmp/sh-files.txt shellcheck
+
+      - name: Shell syntax (bash -n)
+        run: |
+          while read -r f; do bash -n "$f"; done < /tmp/sh-files.txt
+
+      # --- File permissions (exec-bit policy) ---
+      - name: Executable script permissions
+        run: |
+          fail=0
+          while read -r f; do
+            mode=$(git ls-files -s "$f" | awk '{print $1}')
+            [ "$mode" = "100755" ] || { echo "::error::$f is not 100755 in git (got $mode)"; fail=1; }
+          done < /tmp/sh-files.txt
+          # live-build hooks must be executable too
+          for f in config/hooks/live/*.hook.chroot; do
+            [ -e "$f" ] || continue
+            mode=$(git ls-files -s "$f" | awk '{print $1}')
+            [ "$mode" = "100755" ] || { echo "::error::$f is not 100755 (got $mode)"; fail=1; }
+          done
+          exit $fail
+
+      # --- Workflow YAML parse (belt & braces with actionlint) ---
+      - name: Workflow YAML parse
+        run: |
+          for f in .github/workflows/*.yml; do
+            python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$f" \
+              || { echo "::error::invalid YAML: $f"; exit 1; }
+          done
+        # python3+pyyaml preinstalled on GitHub runners
+
+      # --- Markdown lint ---
+      - name: Markdown lint
+        run: npx -y markdownlint-cli@0.44.0 --config scripts/ci/markdownlint.json '**/*.md' '#node_modules'
+
+      # --- Local link check (docs must not reference missing files) ---
+      - name: Local link check
+        run: bash scripts/ci/check-links.sh
+
+      - name: Summary
+        if: always()
+        run: echo "CI Quality (required tier) finished."
