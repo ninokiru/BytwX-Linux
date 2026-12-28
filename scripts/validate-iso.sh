@@ -60,14 +60,26 @@ if command -v xorriso >/dev/null; then
     || record FAIL "no UEFI boot entry"
 
   # Payload files on the ISO.
-  for f in /boot/grub/grub.cfg /isolinux/isolinux.bin /live/vmlinuz \
-           /live/initrd.img /live/filesystem.squashfs /EFI/boot; do
+  # Kernel/initrd carry versioned names on Debian live (live/vmlinuz-<ver>) —
+  # check with wildcards, not exact names.
+  for f in /boot/grub/grub.cfg /isolinux/isolinux.bin \
+           /live/filesystem.squashfs /EFI/boot; do
     if xorriso -indev "$ISO" -find "$f" 2>/dev/null | grep -q .; then
       record PASS "ISO contains $f"
     else
       record FAIL "ISO missing $f"
     fi
   done
+  if xorriso -indev "$ISO" -find /live -name 'vmlinuz*' 2>/dev/null | grep -q .; then
+    record PASS "kernel present on live filesystem"
+  else
+    record FAIL "no kernel under /live"
+  fi
+  if xorriso -indev "$ISO" -find /live -name 'initrd.img*' 2>/dev/null | grep -q .; then
+    record PASS "initramfs present on live filesystem"
+  else
+    record FAIL "no initramfs under /live"
+  fi
 else
   record FAIL "xorriso unavailable"
 fi
