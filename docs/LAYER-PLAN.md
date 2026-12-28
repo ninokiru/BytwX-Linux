@@ -5,7 +5,7 @@ one is validated on real hardware. Status: Planned unless marked otherwise.
 
 | Layer | Name | Scope | Status |
 |---|---|---|---|
-| **L1** | Distribution Foundation | Debian 13 amd64 live ISO via live-build; GRUB 2 (UEFI) + syslinux (BIOS) hybrid; systemd; CI builds + publishes the ISO | 🟡 **CI build green** — ISO 850 MB produced, verified, artifact published (run 8fc76e1). Boot validation (UEFI/BIOS/systemd-PID1) pending VirtualBox/real hardware |
+| **L1** | Distribution Foundation | Debian 13 amd64 live ISO via live-build; GRUB 2 (UEFI) + syslinux (BIOS) hybrid; systemd; CI builds, validates and boot-tests the ISO | 🟡 **CI FULL PASS** — ISO ~866 MB; structure 16/16; **QEMU boot: direct-kernel ✓ BIOS ✓ UEFI ✓ (all reached getty)**; manifest embedded+verified (run 52289213362). Remaining: real-hardware boot, interactive login check, shutdown/reboot cleanliness |
 | L2 | BytwX Desktop integration | Package the five BytwX repositories (tagged releases) into the live image; desktop session autostart; Wayland session (labwc) | Planned |
 | L3 | Graphical installer | Calamares against BytwX profiles (partitioning, users, bootloader); installed-system parity with live | Planned |
 | L4 | First-boot setup | Locale/timezone/user wizard, initial BytwX settings seeding | Planned |
@@ -24,9 +24,12 @@ one is validated on real hardware. Status: Planned unless marked otherwise.
 
 ## L1 acceptance checklist
 
-- [x] CI produces `bytwx-linux-amd64.hybrid.iso` on every push (850 MB, run 8fc76e1; artifact bytwx-linux-amd64-iso)
-- [ ] ISO boots under UEFI (GRUB menu → live console)
-- [ ] ISO boots under Legacy BIOS (syslinux menu → live console)
-- [ ] Live user works; systemd is PID 1 (`ps -p 1 -o comm=` → systemd)
-- [ ] Shutdown/reboot clean; no failed units at boot
-- [ ] ISO checksums published (SHA256SUMS) with the artifact
+- [x] CI produces `bytwx-linux-amd64.hybrid.iso` on every push (~866 MB; artifact includes ISO + SHA256SUMS + validation report + package manifest)
+- [x] ISO structure: 16/16 checks (El Torito BIOS+UEFI, kernel/initrd/squashfs, GRUB+isolinux configs, no credentials in grub.cfg)
+- [x] QEMU BIOS boot reached getty (SeaBIOS → isolinux → live system)
+- [x] QEMU UEFI boot reached getty (OVMF → GRUB → live system)
+- [x] ISO boots under UEFI (QEMU/OVMF → live console, run 52289213362)
+- [x] ISO boots under Legacy BIOS (QEMU/SeaBIOS+isolinux → live console, run 52289213362)
+- [~] Live system reached systemd multi-user + getty (QEMU); `ps -p 1` interactive check pending manual login
+- [ ] Shutdown/reboot clean; no failed units at boot — pending interactive session
+- [x] ISO checksums published (SHA256SUMS) with the artifact, verified in CI
