@@ -90,7 +90,9 @@ jobs:
       - name: Show validation failures
         if: failure()
         run: |
-          cat validation-report.txt 2>/dev/null | sed 's/^/::error::/' || echo "::error::report missing"
+          # Annotation cap is ~10 per step: emit FAIL lines + result only.
+          grep "^[FAIL]" validation-report.txt 2>/dev/null | head -10 | sed 's/^/::error::/' || true
+          grep "RESULT:" validation-report.txt 2>/dev/null | head -1 | sed 's/^/::error::/' || echo "::error::report missing"
 
       - name: Verify build acceptance (exists, size, checksum)
         run: |
