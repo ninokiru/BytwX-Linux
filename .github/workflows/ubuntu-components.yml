@@ -53,9 +53,14 @@ jobs:
       - name: Platform Core — build & test (Rust on Ubuntu 26.04)
         run: |
           cd src/BytwX-Platform-Core
-          cargo build --workspace
-          cargo test --workspace --lib --bins
-          dbus-run-session -- cargo test --workspace --tests
+          cargo build --workspace 2>&1 | tee pc-build.log
+          cargo test --workspace --lib --bins 2>&1 | tee pc-test.log
+          dbus-run-session -- cargo test --workspace --tests 2>&1 | tee pc-integration.log
+      - name: Platform Core — show errors
+        if: failure()
+        run: |
+          grep -iE "error|panicked" pc-*.log 2>/dev/null | head -30 | sed 's/^/::error::/' || echo "::error::no matched lines"
+          tail -20 pc-build.log 2>/dev/null | sed 's/^/::error::tail: /' || true
 
       # --- Design-System: build + runtime tests on Qt 6.10 ---
       - name: Design System — build & test (Qt 6.10)

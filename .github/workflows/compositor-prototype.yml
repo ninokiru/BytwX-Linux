@@ -67,6 +67,12 @@ jobs:
 
       # The prototype itself: labwc headless + shell + app client + protocol
       # availability + stability window. Evidence collected to prototype log.
+      - name: Show component build errors
+        if: failure()
+        run: |
+          grep -iE "error|CMake Error" desktop-*.log 2>/dev/null | head -30 | sed 's/^/::error::/' || true
+          tail -20 desktop-configure.log 2>/dev/null | sed 's/^/::error::cfg: /' || true
+
       - name: Run compositor prototype
         shell: bash
         run: |
