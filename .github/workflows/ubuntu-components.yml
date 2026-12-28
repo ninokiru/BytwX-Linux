@@ -66,30 +66,41 @@ jobs:
       - name: Design System — build & test (Qt 6.10)
         run: |
           cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON -DBYTWX_BUILD_GALLERY=OFF
-          cmake --build build/ds
-          ctest --test-dir build/ds --output-on-failure
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee ds-configure.log
+          cmake --build build/ds 2>&1 | tee ds-build.log
+          ctest --test-dir build/ds --output-on-failure 2>&1 | tee ds-test.log
+      - name: Design System — show errors
+        if: failure()
+        run: |
+          grep -iE "error|FAILED" ds-*.log 2>/dev/null | head -30 | sed 's/^/::error::/' || true
 
       # --- Desktop: build against the same DS tree (submodule aligned) ---
       - name: Desktop — build (Qt 6.10)
         run: |
           cd src/BytwX-Desktop
-          # align submodule to the DS commit under test
-          git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
-          git submodule update --init --reference ../../BytwX-Design-System external/BytwX-Design-System 2>/dev/null || \
-            git submodule update --init external/BytwX-Design-System || true
-          cd ..
-          cmake -S BytwX-Desktop -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF || {
-            echo "::warning::Desktop configure failed — capture for Phase 0 report"; exit 1; }
-          cmake --build build/desktop
+          git config submodule.external/BytwX-Design-System.url https://github.com/ninokiru/BytwX-Design-System.git
+          git submodule update --init --depth 1 external/BytwX-Design-System
+          git -C external/BytwX-Design-System fetch --depth 1 origin main
+          git -C external/BytwX-Design-System checkout origin/main
+          cd ../..
+          cmake -S src/BytwX-Desktop -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee desktop-configure.log
+          cmake --build build/desktop 2>&1 | tee desktop-build.log
+      - name: Desktop — show errors
+        if: failure()
+        run: |
+          grep -iE "error|CMake Error" desktop-*.log 2>/dev/null | head -30 | sed 's/^/::error::/' || true
 
       # --- Applications: build + unit tests ---
       - name: Applications — build & test (Qt 6.10)
         run: |
           cmake -S src/BytwX-Applications -B build/apps -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON
-          cmake --build build/apps
-          ctest --test-dir build/apps --output-on-failure
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON 2>&1 | tee apps-configure.log
+          cmake --build build/apps 2>&1 | tee apps-build.log
+          ctest --test-dir build/apps --output-on-failure 2>&1 | tee apps-test.log
+      - name: Applications — show errors
+        if: failure()
+        run: |
+          grep -iE "error|FAILED" apps-*.log 2>/dev/null | head -30 | sed 's/^/::error::/' || true
 
       - name: Upload component build report
         if: always()
