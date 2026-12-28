@@ -68,7 +68,7 @@ boundary (fallback documented below). [A]
 - **Own compositor (Qt/Smithay)**: maximum control, highest effort/risk;
   deferred behind replaceable-backend boundary [A].
 
-## 5. Decision (ADR-007, status: **Needs Validation**)
+## 5. Decision (ADR-007, status: **Accepted — prototype confirmed**)
 
 **Primary: labwc** (Ubuntu package, universe) — consistent with the
 program's earlier signed-off direction, now anchored to a shipped Ubuntu

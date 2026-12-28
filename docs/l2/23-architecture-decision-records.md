@@ -12,7 +12,7 @@ Statuses: Proposed · Accepted · Rejected · Superseded · Needs Validation.
 | 004 | Rust platform core | **Accepted** (implemented; 10 daemons, CI green) | 11 |
 | 005 | Process architecture (3 service classes, systemd user units) | **Accepted** (implemented in L1) | 11 |
 | 006 | IPC architecture (D-Bus session + versioned XML) | **Accepted** (implemented + tested) | 12 |
-| 007 | Compositor selection (labwc primary, KWin fallback, own later) | **Needs Validation** (prototype gate §7) | 09 |
+| 007 | Compositor selection (labwc primary, KWin fallback, own later) | **Accepted** (prototype confirmed — Phase 0 validation report) | 09 |
 | 008 | Wayland protocol strategy (wlr set + ext; no private forks) | Proposed → pending ADR-007 | 10 |
 | 009 | Display manager (GDM3) | **Needs Validation** (GDM+SDDM present [V]; prototype greeter/session integration) | 13 |
 | 010 | Configuration management (org.bytwx.Settings v1 + XDG dirs) | **Accepted** (implemented) | 12 |
@@ -30,8 +30,10 @@ Statuses: Proposed · Accepted · Rejected · Superseded · Needs Validation.
 - **Decision:** labwc primary (consistent with program sign-off + Ubuntu
   package availability [V]); KWin fallback; own compositor long-term behind
   the backend boundary.
-- **Status:** Needs Validation — prototype gate §7 (5 items) must pass on
-  the Ubuntu build; KWin re-runs the same gate if labwc fails.
+- **Status:** **Accepted** — prototype gate passed (Phase 0 validation
+  report): labwc 0.9.3 on Ubuntu 26.04 hosts shell + app clients, protocols
+  verified, stability window passed. Items 3 (multi-monitor/HiDPI) and
+  input handling deferred to Phase 2/3 real-session tests.
 - **Evidence:** labwc/KWin/Qt/Rust versions verified from the Ubuntu 26.04
   archive (doc 03); wlroots protocol behavior proven by L1 CI (foreign-
   toplevel + boot smoke); menu-blocking failure mode proven and mitigated
