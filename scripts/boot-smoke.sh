@@ -72,8 +72,12 @@ while [ $SECONDS -lt $DEADLINE ]; do
         echo "boot-smoke[$MODE]: qemu exited early"
         break
     fi
-    if grep -qE "login:" "$LOG" 2>/dev/null; then
-        RESULT="login prompt reached"
+    if grep -qE "bytwx@bytwx" "$LOG" 2>/dev/null; then
+        RESULT="autologin shell reached"
+        break
+    fi
+    if grep -q "Authentication failure" "$LOG" 2>/dev/null; then
+        RESULT="autologin authentication failure"
         break
     fi
     sleep 5
@@ -90,13 +94,18 @@ if [ "$RESULT" != "login prompt reached" ]; then
     tail -6 "$LOG" | sed 's/^/::warning::serial: /' || true
 fi
 
-if grep -qE "login:" "$LOG"; then
+if grep -qE "bytwx@bytwx" "$LOG"; then
     echo "boot-smoke[$MODE]: PASS — $RESULT"
     exit 0
 fi
 
+if grep -q "Authentication failure" "$LOG"; then
+    echo "boot-smoke[$MODE]: FAIL — autologin authentication failure (live user missing/broken)"
+    exit 4
+fi
+
 if grep -qiE "Welcome to Debian|Reached target|Starting Live" "$LOG"; then
-    echo "boot-smoke[$MODE]: PARTIAL — systemd started but no getty on serial"
+    echo "boot-smoke[$MODE]: PARTIAL — systemd started but no autologin shell on serial"
     exit 3
 fi
 

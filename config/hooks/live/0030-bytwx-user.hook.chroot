@@ -1,0 +1,32 @@
+#!/bin/sh
+# BytwX L1 — deterministic live user creation (BUILD time).
+#
+# Root cause fixed here: live-config creates the live user at BOOT time and
+# its getty autologin raced/failed against user-setup ("bytwx (automatic
+# login)" → "Authentication failure"). Creating the account at build time
+# makes autologin deterministic; live-config's boot-time user-setup skips
+# users that already exist.
+#
+# Credentials follow the Debian live convention: user "bytwx", password
+# "live", sudo NOPASSWD (live session only — the ISO ships no installed
+# system in L1).
+set -e
+
+if ! id bytwx >/dev/null 2>&1; then
+    useradd --create-home --uid 1000 --shell /bin/bash --user-group bytwx
+    echo "created live user: bytwx (uid 1000)"
+fi
+
+# Valid password (live-config convention "live") so tty logins work;
+# autologin uses login -f and does not consult it.
+echo 'bytwx:live' | chpasswd
+
+# Live-session administration: sudo group + NOPASSWD (Debian live convention).
+usermod -aG sudo bytwx
+cat > /etc/sudoers.d/90-bytwx-live <<'SUDOERS'
+bytwx ALL=(ALL) NOPASSWD:ALL
+SUDOERS
+chmod 0440 /etc/sudoers.d/90-bytwx-live
+
+# Sanity: account stage must pass for login -f (not locked beyond repair).
+passwd -s bytwx || true

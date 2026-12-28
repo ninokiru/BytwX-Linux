@@ -1,0 +1,19 @@
+#!/bin/sh
+# BytwX L1 — serial console autologin (systemd serial-getty override).
+#
+# live-config's autologin override targets getty@tty1 (VGA) only. The
+# CI boot smoke test and headless hardware run over the serial console
+# (console=ttyS0), so mirror the autologin there. Failure of this override
+# degrades to a normal "login:" prompt — it cannot lock out the user.
+set -e
+
+OVERRIDE=/etc/systemd/system/serial-getty@ttyS0.service.d/bytwx-autologin.conf
+mkdir -p "$(dirname "$OVERRIDE")"
+cat > "$OVERRIDE" <<'UNIT'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin bytwx --keep-baud 115200,57600,38400,9600 %I $TERM
+UNIT
+
+systemctl daemon-reload 2>/dev/null || true
+echo "serial autologin override installed: $OVERRIDE"
