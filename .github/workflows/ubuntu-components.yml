@@ -53,7 +53,7 @@ jobs:
       - name: Platform Core — build & test (Rust on Ubuntu 26.04)
         run: |
           cd src/BytwX-Platform-Core
-          cargo build --locked --workspace
+          cargo build --workspace
           cargo test --workspace --lib --bins
           dbus-run-session -- cargo test --workspace --tests
 

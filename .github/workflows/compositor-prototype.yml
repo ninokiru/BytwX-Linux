@@ -79,7 +79,8 @@ jobs:
           export QT_QPA_PLATFORM=wayland
           export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 
-          labwc -C /dev/null > labwc.log 2>&1 &
+          touch /tmp/bytwx-labwc-rc.xml
+          labwc -C /tmp/bytwx-labwc-rc.xml > labwc.log 2>&1 &
           LABWC=$!
           sleep 3
           if ! kill -0 $LABWC 2>/dev/null; then
