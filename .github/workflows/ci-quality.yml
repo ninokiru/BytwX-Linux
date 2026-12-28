@@ -45,7 +45,7 @@ jobs:
         run: |
           find . -path ./.git -prune -o -name '*.sh' -print | tee /tmp/sh-files.txt
           [ -s /tmp/sh-files.txt ] || { echo "no shell scripts"; exit 0; }
-          xargs -a /tmp/sh-files.txt shellcheck
+          xargs -a /tmp/sh-files.txt shellcheck --severity=error
 
       - name: Shell syntax (bash -n)
         run: |

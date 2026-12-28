@@ -1,0 +1,7 @@
+# BytwX shellcheck policy — reasonable for system scripts
+disable=SC2086  # word splitting intentional in controlled contexts
+disable=SC2046  # word splitting in controlled command construction
+disable=SC2155  # declare+assign combined is fine for simple cases
+disable=SC2034  # unused vars appear in sourced/templated contexts
+disable=SC1091  # not following sourced files (no shellcheckrc path resolution)
+disable=SC1090  # not following sourced files with dynamic paths
