@@ -85,7 +85,7 @@ jobs:
 
       # ---- ISO structure validation (section 4/7) — separate step ----
       - name: Validate ISO structure
-        run: ./scripts/validate-iso.sh bytwx-linux-amd64.hybrid.iso validation-report.txt
+        run: bash scripts/validate-iso.sh bytwx-linux-amd64.hybrid.iso validation-report.txt
 
       - name: Verify build acceptance (exists, size, checksum)
         run: |
