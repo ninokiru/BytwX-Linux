@@ -14,6 +14,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 command -v lb >/dev/null || { echo "error: install live-build (apt install live-build)" >&2; exit 1; }
+echo "build base: $(. /etc/os-release && echo "$PRETTY_NAME") (container) -> target: Ubuntu 26.04 resolute (live-build)";
 
 lb clean --all >/dev/null 2>&1 || true
 lb config
