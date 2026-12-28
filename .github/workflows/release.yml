@@ -1,0 +1,145 @@
+name: Release
+
+# Triggered by pushing a v* tag. Builds the full L1 pipeline (same gates as
+# CI: preflight → build → structure validation → QEMU boot smoke) and, only
+# when everything passes, publishes a GitHub Release with the raw ISO
+# (release assets are not zipped) + checksums + reports.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 75
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prove build environment is Debian 13
+        run: |
+          cat /etc/os-release
+          grep -q 'VERSION_ID="13"' /etc/os-release || {
+            echo "::error::container is not Debian 13"; exit 1; }
+
+      - name: Install live-build toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            live-build debootstrap xorriso mtools squashfs-tools \
+            syslinux grub-efi-amd64-bin grub-pc-bin \
+            git ca-certificates bash coreutils findutils \
+            file fdisk qemu-system-x86 ovmf
+
+      - name: Record tool versions
+        run: |
+          echo "container: $(. /etc/os-release && echo "$PRETTY_NAME")" | tee tool-versions.txt
+          lb --version | tee -a tool-versions.txt
+          debootstrap --version | tee -a tool-versions.txt
+          echo "tag: ${{ github.ref_name }}" | tee -a tool-versions.txt
+
+      - name: Patch bootloaders (unattended boot + serial)
+        run: bash scripts/patch-bootloaders.sh
+
+      - name: Preflight — verify lb options + packages
+        run: |
+          lb config --help 2>&1 | tee /tmp/lbhelp.txt
+          for opt in --bootloaders --binary-image --bootappend-live \
+                     --distribution --architecture --mirror-bootstrap; do
+            grep -q -- "$opt" /tmp/lbhelp.txt || {
+              echo "::error::live-build does not support $opt"; exit 1; }
+          done
+          for p in linux-image-amd64 live-boot live-config syslinux \
+                   grub-efi-amd64 grub-pc-bin firmware-linux-free; do
+            cand=$(apt-cache policy "$p" | awk '/Candidate:/{print $2}')
+            [ "$cand" != "(none)" ] || {
+              echo "::error::package missing in trixie: $p"; exit 1; }
+          done
+
+      - name: Build live ISO (L1)
+        shell: bash
+        run: |
+          set -o pipefail
+          ./build.sh 2>&1 | tee build.log
+
+      - name: Validate ISO structure
+        run: bash scripts/validate-iso.sh bytwx-linux-amd64.hybrid.iso validation-report.txt
+
+      - name: Boot smoke test (direct kernel — release gate)
+        run: |
+          set -o pipefail
+          bash scripts/boot-smoke.sh direct bytwx-linux-amd64.hybrid.iso serial-direct.log \
+            2>&1 | tee boot-direct.log
+
+      - name: Boot smoke tests (BIOS + UEFI — recorded)
+        run: |
+          bash scripts/boot-smoke.sh bios bytwx-linux-amd64.hybrid.iso serial-bios.log \
+            2>&1 | tee boot-bios.log || echo "::warning::BIOS path: see serial-bios.log"
+          bash scripts/boot-smoke.sh uefi bytwx-linux-amd64.hybrid.iso serial-uefi.log \
+            2>&1 | tee boot-uefi.log || echo "::warning::UEFI path: see serial-uefi.log"
+
+      - name: Verify release acceptance (exists, size, checksum)
+        run: |
+          test -f bytwx-linux-amd64.hybrid.iso || { echo "::error::ISO missing"; exit 1; }
+          SIZE=$(stat -c %s bytwx-linux-amd64.hybrid.iso)
+          echo "ISO size: $SIZE bytes"
+          [ "$SIZE" -gt 100000000 ] || { echo "::error::ISO too small ($SIZE)"; exit 1; }
+          sha256sum -c SHA256SUMS.txt
+          grep -q "FAIL=0" validation-report.txt || {
+            echo "::error::validation report has failures"; cat validation-report.txt; exit 1; }
+
+      - name: Generate release notes
+        run: |
+          {
+            echo "### BytwX Linux ${{ github.ref_name }} — L1 Distribution Foundation"
+            echo ""
+            echo "Debian 13 (trixie) amd64 live ISO — hybrid boot (GRUB 2 / UEFI + syslinux / BIOS), systemd."
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| ISO | bytwx-linux-amd64.hybrid.iso ($(stat -c %s bytwx-linux-amd64.hybrid.iso) bytes) |"
+            echo "| SHA-256 | $(awk '{print $1}' SHA256SUMS.txt) |"
+            echo "| Structure validation | $(grep 'RESULT:' validation-report.txt) |"
+            echo "| Direct-kernel boot smoke | PASS (reached getty) |"
+            echo ""
+            echo "Packages: $(wc -l < package-manifest.txt) (see package-manifest.txt)"
+            echo ""
+            echo "This is an L1 console live image — the BytwX desktop layer is a later milestone."
+            echo "Boot verification on real hardware is tracked in docs/LAYER-PLAN.md."
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publish GitHub Release (raw ISO, not zipped)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: BytwX Linux ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: |
+            bytwx-linux-amd64.hybrid.iso
+            SHA256SUMS.txt
+            validation-report.txt
+            package-manifest.txt
+            tool-versions.txt
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload logs (always — diagnosis)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-logs
+          path: |
+            build.log
+            validation-report.txt
+            serial-direct.log
+            serial-bios.log
+            serial-uefi.log
+          retention-days: 14
+          if-no-files-found: ignore

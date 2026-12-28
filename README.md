@@ -21,6 +21,10 @@ Not in L1: graphical installer, first-boot setup, recovery system, the BytwX
 desktop itself. Those are L2+; do not start them before L1 is validated
 (ISO boots on real hardware, both firmware modes).
 
+## Releases
+Tagged releases (`v*`) publish the raw ISO + SHA256SUMS + reports as GitHub
+Release assets: https://github.com/ninokiru/BytwX-Linux/releases
+
 ## Build
 
 ```sh

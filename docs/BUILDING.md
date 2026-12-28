@@ -19,6 +19,13 @@ Outputs:
   Legacy BIOS (syslinux)
 - `SHA256SUMS.txt`
 
+## Releases
+Pushing a `v*` tag triggers `.github/workflows/release.yml`: full pipeline
+(preflight → build → structure validation → direct-kernel boot gate), then a
+GitHub Release with the **raw ISO** (release assets are not zipped),
+SHA256SUMS, validation report, package manifest and tool versions.
+ISO artifact zips from the CI workflow remain available for every push.
+
 ## CI
 `.github/workflows/build-iso.yml` builds the ISO on every push to `main` and
 uploads it plus checksums as an artifact (14-day retention). The artifact is
