@@ -1,0 +1,5 @@
+# ubuntu-26.04 is a real GitHub-hosted runner label (release notes + verified
+# CI runs) that predates actionlint 1.7.7's runner database.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
