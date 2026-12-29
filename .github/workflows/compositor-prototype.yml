@@ -6,6 +6,7 @@ name: Compositor Prototype (labwc on Ubuntu 26.04)
 #   2. Foreign-toplevel protocol globals available; a real app window is
 #      created and the shell survives it.
 #   3. Session stability: shell + labwc alive after 60 s interaction window.
+# DS v0.2.1+ required: Qt 6.10 strict relative-resource fix (verified).
 # Multi-monitor/HiDPI and full WM behavior need real outputs — documented
 # limits, tested later on VirtualBox/hardware (per feature-freeze policy).
 on:
