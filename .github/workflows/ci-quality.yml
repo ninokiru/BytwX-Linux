@@ -32,6 +32,9 @@ jobs:
           grep -q "$ACTUAL" scripts/ci/expected-hashes.txt || {
             echo "::error::actionlint checksum not in allowlist — update scripts/ci/expected-hashes.txt deliberately"; exit 1; }
           tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          echo "--- actionlint config ---"
+          cat .github/actionlint.yaml 2>/dev/null || echo "(no config)"
+          echo "--- running actionlint ---"
           /tmp/actionlint -no-color -oneline | tee /tmp/actionlint-out.txt
 
       - name: Show actionlint findings
