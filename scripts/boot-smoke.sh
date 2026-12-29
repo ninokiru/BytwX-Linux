@@ -25,13 +25,8 @@ TIMEOUT_SECS="${BOOT_TIMEOUT:-900}"
 [ -f "$ISO" ] || { echo "ISO not found: $ISO" >&2; exit 2; }
 command -v qemu-system-x86_64 >/dev/null || { echo "qemu-system-x86_64 missing" >&2; exit 2; }
 
-QEMU_ARGS=(qemu-system-x86_64
-    -m 2048
-    -accel tcg,thread=multi
-    -nographic
-    -no-reboot
-    -monitor none
-    -cdrom "$ISO")
+# Comma quoted: shellcheck SC2054 flags commas inside unquoted words.
+QEMU_ARGS=(qemu-system-x86_64 -m 2048 -accel "tcg,thread=multi" -nographic -no-reboot -monitor none -cdrom "$ISO")
 
 case "$MODE" in
     direct)
