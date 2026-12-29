@@ -1,0 +1,23 @@
+[Unit]
+Description=BytwX Desktop Shell
+PartOf=graphical-session.target
+After=graphical-session.target bytwx-settingsd.service bytwx-eventsd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/bytwx-shell
+Restart=on-failure
+RestartSec=2
+
+PrivateTmp=true
+ProtectSystem=strict
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+
+[Install]
+WantedBy=graphical-session.target

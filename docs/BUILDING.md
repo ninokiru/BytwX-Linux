@@ -35,6 +35,12 @@ the input for the L1 boot checklist (`docs/LAYER-PLAN.md`).
 See `docs/LAYER-PLAN.md` §L1 acceptance. Record results there, not in
 commit messages.
 
+## BytwX Desktop layer (L2)
+To include the BytwX Desktop in the ISO:
+1. Build component .debs (from BytwX-Desktop-Packaging CI or manually)
+2. Place them in `config/packages.bytwx/` (live-build copies to chroot)
+3. The package list `bytwx-desktop.list.chroot` pulls them via APT
+
 ## Bootloader patch
 `scripts/patch-bootloaders.sh` (run by CI before build) copies live-build's
 stock bootloader configs and enables unattended boot: isolinux serial +

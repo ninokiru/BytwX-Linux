@@ -1,0 +1,16 @@
+# BytwX L2 — Desktop layer packages.
+# These are installed from BytwX component .deb packages built by CI
+# (ubuntu-components.yml). In live-build, we list the binary package names;
+# the actual .deb files come from the local-packages directory.
+
+# Desktop shell
+bytwx-desktop
+
+# Applications suite
+bytwx-applications
+
+# Platform daemons
+bytwx-platform-core
+
+# Design system QML modules + fonts
+bytwx-designsystem
