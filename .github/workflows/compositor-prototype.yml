@@ -67,7 +67,7 @@ jobs:
           # Detach the copied DS so Desktop's CMake sees a clean source tree.
           rm -rf src/BytwX-Desktop/external/BytwX-Design-System/.git
           cmake -S src/BytwX-Desktop -B build/desktop -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee desktop.log
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF -DBYTWX_BUILD_TESTS=OFF 2>&1 | tee desktop.log
           cmake --build build/desktop 2>&1 | tee desktop-build.log
           cmake -S src/BytwX-Applications -B build/apps -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF 2>&1 | tee apps.log
