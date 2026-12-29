@@ -36,10 +36,15 @@ See `docs/LAYER-PLAN.md` §L1 acceptance. Record results there, not in
 commit messages.
 
 ## BytwX Desktop layer (L2)
+live-build installs LOCAL .deb packages from `config/packages.chroot/`
+automatically (APT from file://). The base ISO ships no BytwX packages —
+adding package names to a *.list.chroot without an archive fails the
+build (verified: "Unable to locate package bytwx-desktop").
+
 To include the BytwX Desktop in the ISO:
 1. Build component .debs (from BytwX-Desktop-Packaging CI or manually)
-2. Place them in `config/packages.bytwx/` (live-build copies to chroot)
-3. The package list `bytwx-desktop.list.chroot` pulls them via APT
+2. Copy them to `config/packages.chroot/` before `lb build`
+3. live-build installs them into the chroot automatically
 
 ## Bootloader patch
 `scripts/patch-bootloaders.sh` (run by CI before build) copies live-build's

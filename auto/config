@@ -14,6 +14,7 @@ set -e
 lb config noauto \
     --distribution resolute \
     --archive-areas "main restricted universe multiverse" \
+    --linux-packages "linux-image-generic" \
     --architecture amd64 \
     --mode debian \
     --system live \
