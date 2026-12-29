@@ -51,6 +51,9 @@ jobs:
       - name: Build shell + an application client
         run: |
           set -e
+          # pipefail: without it a failed cmake | tee reports tee's success —
+          # the desktop binary was missing downstream (verified).
+          set -o pipefail
           cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee ds.log
           cmake --build build/ds 2>&1 | tee ds-build.log
