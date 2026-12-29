@@ -20,9 +20,9 @@ mkdir -p config/bootloaders
 # --- syslinux (BIOS / isolinux) --------------------------------------------
 if [ -d "$LB_DATA/syslinux" ]; then
     # Overlay copy: keep existing customization if already present.
-    cp -r "$LB_DATA/syslinux" config/bootloaders/syslinux.tmp.$$
+    cp -R "$LB_DATA/syslinux" config/bootloaders/syslinux.tmp.$$
     if [ -d config/bootloaders/syslinux ]; then
-        cp -r config/bootloaders/syslinux.tmp.$$/* config/bootloaders/syslinux/
+        cp -R config/bootloaders/syslinux.tmp.$$/* config/bootloaders/syslinux/
         rm -rf config/bootloaders/syslinux.tmp.$$
     else
         mv config/bootloaders/syslinux.tmp.$$ config/bootloaders/syslinux
@@ -49,9 +49,9 @@ fi
 
 # --- grub-efi (UEFI) ---------------------------------------------------------
 if [ -d "$LB_DATA/grub-efi" ]; then
-    cp -r "$LB_DATA/grub-efi" config/bootloaders/grub-efi.tmp.$$
+    cp -R "$LB_DATA/grub-efi" config/bootloaders/grub-efi.tmp.$$
     if [ -d config/bootloaders/grub-efi ]; then
-        cp -r config/bootloaders/grub-efi.tmp.$$/* config/bootloaders/grub-efi/
+        cp -R config/bootloaders/grub-efi.tmp.$$/* config/bootloaders/grub-efi/
         rm -rf config/bootloaders/grub-efi.tmp.$$
     else
         mv config/bootloaders/grub-efi.tmp.$$ config/bootloaders/grub-efi

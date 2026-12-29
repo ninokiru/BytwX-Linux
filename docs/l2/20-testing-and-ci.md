@@ -21,6 +21,7 @@
 
 Existing: build → 16/16 structure → direct-kernel boot → autologin prompt.
 L2 adds after autologin shell:
+
 1. Serial-inject `whoami` → expect `bytwx`.
 2. `busctl --user list | grep org.bytwx.Power` → daemons live.
 3. `labwc --version` → compositor present.

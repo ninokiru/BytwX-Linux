@@ -51,8 +51,8 @@ jobs:
       - name: Build shell + an application client
         run: |
           cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee ds-build.log
-          cmake --build build/ds 2>&1 | tee -a ds-build.log
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF
+          cmake --build build/ds
           cd src/BytwX-Desktop
           git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
           git submodule update --init --reference ../../BytwX-Design-System external/BytwX-Design-System 2>/dev/null || \
@@ -67,15 +67,6 @@ jobs:
 
       # The prototype itself: labwc headless + shell + app client + protocol
       # availability + stability window. Evidence collected to prototype log.
-      - name: Show component build errors
-        if: failure()
-        run: |
-          grep -iE "error|CMake Error|FAILED" ds-build.log desktop-*.log 2>/dev/null | head -12 | sed 's/^/::error::/' || true
-          tail -12 ds-build.log 2>/dev/null | sed 's/^/::error::ds: /' || true
-          tail -12 desktop-configure.log 2>/dev/null | sed 's/^/::error::cfg: /' || true
-          tail -12 desktop-build.log 2>/dev/null | sed 's/^/::error::build: /' || true
-          ls -la 2>/dev/null | sed 's/^/::error::ls: /' | head -10 || true
-
       - name: Run compositor prototype
         shell: bash
         run: |
@@ -88,8 +79,7 @@ jobs:
           export QT_QPA_PLATFORM=wayland
           export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 
-          touch /tmp/bytwx-labwc-rc.xml
-          labwc -C /tmp/bytwx-labwc-rc.xml > labwc.log 2>&1 &
+          labwc -C /dev/null > labwc.log 2>&1 &
           LABWC=$!
           sleep 3
           if ! kill -0 $LABWC 2>/dev/null; then

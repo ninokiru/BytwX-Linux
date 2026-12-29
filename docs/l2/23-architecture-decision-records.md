@@ -22,7 +22,7 @@ Statuses: Proposed · Accepted · Rejected · Superseded · Needs Validation.
 | 014 | Application integration (portals + FDO notifications + MIME) | Proposed | 15 |
 | 015 | Testing architecture (5-level matrix + ISO E2E extension) | Proposed | 20 |
 
-### ADR-007 (summary — full analysis in doc 09)
+## ADR-007 (summary — full analysis in doc 09)
 
 - **Context:** desktop requires a Wayland compositor; Ubuntu 26.04 offers
   labwc 0.9.3 / KWin 6.6.4 / Mutter (GNOME 50); own-compositor options

@@ -1,7 +1,7 @@
 name: Build ISO
 
 # CI host: Ubuntu 26.04. Build environment: Debian 13 Trixie container.
-# Target distribution: BytwX Linux (Debian 13 base), amd64.
+# Target distribution: BytwX Linux (Ubuntu 26.04 base), amd64.
 # live-build NEVER runs on the Ubuntu host — version drift between Ubuntu's
 # live-build and Debian's is a verified failure mode (runs #3/#4).
 on:
@@ -37,7 +37,8 @@ jobs:
             live-build debootstrap xorriso mtools squashfs-tools \
             syslinux grub-efi-amd64-bin grub-pc-bin \
             git ca-certificates bash coreutils findutils \
-            file fdisk qemu-system-x86 ovmf
+            file fdisk qemu-system-x86 ovmf \
+            ubuntu-keyring devscripts
 
       - name: Record tool versions
         run: |
@@ -81,8 +82,12 @@ jobs:
       - name: Show build errors
         if: failure()
         run: |
-          echo "--- matched error lines ---"
-          grep -inE "E: |error|unrecognized|not found|failed" build.log | tail -30 | sed 's/^/::error::/' || true
+          echo "--- debootstrap/live-build E: lines (whole log) ---"
+          # Only true error lines: ^E: (debootstrap/lb) or 123:E: style prefixes.
+          # The broad 'error' pattern drowns real failures in libgpg-ERROR package noise.
+          grep -nE "(^[0-9]+:)?E: " build.log | tail -20 | sed 's/^/::error::/' || echo "(no E: lines)"
+          echo "--- unrecognized/failed (whole log, excluding package names) ---"
+          grep -inE "unrecognized|command not found|No such file|cannot find|Aborted" build.log | tail -10 | sed 's/^/::error::/' || true
           echo "--- last 40 lines ---"
           tail -40 build.log | sed 's/^/::error::tail: /'
 

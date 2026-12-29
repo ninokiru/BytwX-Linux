@@ -3,7 +3,7 @@
 # (themes, os-release fields) lands with L2 when the desktop is integrated.
 set -e
 
-echo "BytwX Linux (L1 foundation)" > /etc/issue
+echo "BytwX Linux (L2 Phase 0 — Ubuntu 26.04 base)" > /etc/issue
 
 # Hostname is set via bootappend-live (hostname=bytwx); keep /etc/hostname
 # consistent for installed-like behavior of the live session.

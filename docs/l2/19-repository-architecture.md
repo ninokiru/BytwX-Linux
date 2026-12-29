@@ -20,7 +20,7 @@ bootloader/session assets in BytwX-Linux/Packaging.
 
 ## 3. Dependency direction (enforced)
 
-```
+```text
 Applications ─┬─▶ Design-System (UI)
               └─▶ Platform-Core  (D-Bus clients)
 Desktop ───────┴─ both + Wayland protocol clients (self-contained)

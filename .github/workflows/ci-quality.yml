@@ -23,7 +23,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
-      # --- GitHub Actions linting (actionlint pinned binary + checksum) ---
+      # --- GitHub Actions linting (actionlint, pinned binary + checksum) ---
       - name: Actionlint
         run: |
           # Retry download: transient runner network failures failed whole job (verified).
@@ -34,21 +34,15 @@ jobs:
             echo "retry $i..."; sleep 5
           done
           ACTUAL=$(sha256sum /tmp/actionlint.tar.gz | awk '{print $1}')
+          echo "actionlint tarball sha256: $ACTUAL"
+          # NOTE: recorded expected checksum lives in scripts/ci/expected-hashes.txt
           grep -q "$ACTUAL" scripts/ci/expected-hashes.txt || {
             echo "::error::actionlint checksum not in allowlist — update scripts/ci/expected-hashes.txt deliberately"; exit 1; }
           tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
-          echo "--- actionlint config ---"
-          cat .github/actionlint.yaml 2>/dev/null || echo "(no config)"
-          echo "--- running actionlint ---"
-          # -shellcheck= : dedicated ShellCheck step covers .sh files; runner
-          # preinstalls shellcheck but dev hosts may not (parity).
-          /tmp/actionlint -no-color -oneline -shellcheck= | tee /tmp/actionlint-out.txt
-
-      - name: Show actionlint findings
-        if: failure()
-        run: |
-          grep -iE "!" /tmp/actionlint-out.txt 2>/dev/null | head -10 | sed 's/^/::error::/' || true
-          tail -10 /tmp/actionlint-out.txt 2>/dev/null | sed 's/^/::error::tail: /' || true
+          # -shellcheck= disables the built-in shellcheck pass on run: blocks
+          # (runner has shellcheck preinstalled; Windows dev does not — parity).
+          # A dedicated ShellCheck step covers real .sh files in this job.
+          /tmp/actionlint -no-color -shellcheck=
 
       # --- Shell scripts ---
       - name: ShellCheck
@@ -69,6 +63,7 @@ jobs:
             mode=$(git ls-files -s "$f" | awk '{print $1}')
             [ "$mode" = "100755" ] || { echo "::error::$f is not 100755 in git (got $mode)"; fail=1; }
           done < /tmp/sh-files.txt
+          # live-build hooks must be executable too
           for f in config/hooks/live/*.hook.chroot; do
             [ -e "$f" ] || continue
             mode=$(git ls-files -s "$f" | awk '{print $1}')
@@ -83,12 +78,13 @@ jobs:
             python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" "$f" \
               || { echo "::error::invalid YAML: $f"; exit 1; }
           done
+        # python3+pyyaml preinstalled on GitHub runners
 
       # --- Markdown lint ---
       - name: Markdown lint
         run: npx -y markdownlint-cli@0.44.0 --config scripts/ci/markdownlint.json '**/*.md' '#node_modules'
 
-      # --- Local link check ---
+      # --- Local link check (docs must not reference missing files) ---
       - name: Local link check
         run: bash scripts/ci/check-links.sh
 

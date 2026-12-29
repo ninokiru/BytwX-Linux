@@ -20,6 +20,7 @@ aspirational content lives in the design docs and is labeled.
 ## 2. Component repositories (consumed by L2, all CI green at tags)
 
 ### BytwX-Design-System v0.1.1 (Qt6/QML)
+
 - `BytwX.Core`: semantic tokens (~40), light/dark/system, 12 accent presets,
   density, textScale 0.9–1.5, reducedMotion, highContrast; **WCAG AA/AAA
   contrast verified by runtime tests**.
@@ -32,6 +33,7 @@ aspirational content lives in the design docs and is labeled.
 - Tests: runtime QML (theme/contrast/motion/controls) green in CI.
 
 ### BytwX-Desktop (Qt6/QML + C++)
+
 - Shell: wallpaper, desktop icons (~/Desktop), panel (position/height
   configurable), launcher (tabs/favorites/recents/keyboard + unified search),
   quick settings (daemon-wired), notification center (FDO server in C++,
@@ -45,6 +47,7 @@ aspirational content lives in the design docs and is labeled.
   proven in CI; UEFI menu + real hardware pending), no workspace data source.
 
 ### BytwX-Platform-Core v0.1.0 (Rust, tokio + zbus 5)
+
 - Daemons: settings (D-Bus + persistence + integration test on real session
   bus incl. daemon-death fault test), events (validated topics), sysinfo
   (CPU/temps/RAM), power (sysfs battery + logind actions + power profiles +
@@ -55,11 +58,13 @@ aspirational content lives in the design docs and is labeled.
 - 9 systemd user units with hardening; interface XMLs = source of truth.
 
 ### BytwX-Applications (10 apps, CI green)
+
 Calculator (parser+tests), Text Editor, Terminal, System Monitor
 (/proc+tests), Files, Settings (daemon-wired), Screenshot (experimental),
 Archive Manager, Software Center (PackageKit), Media Controls (MPRIS).
 
 ### BytwX-Desktop-Packaging
+
 Installer + uninstall/restore, smoke test, cross-repo integration build,
 release automation, security scan, compatibility matrix, validation program
 docs.
@@ -71,6 +76,7 @@ system; shell with real window management data source; platform daemons; 10
 apps; validation/smoke/uninstall tooling.
 
 **Incomplete / known issues:**
+
 1. Live-labwc desktop-session checklist: partially proven (BIOS + direct
    kernel in CI; UEFI menu path, multi-monitor, real hardware pending).
 2. Base is Debian 13 — **L2 target is Ubuntu 26.04** (migration needed).

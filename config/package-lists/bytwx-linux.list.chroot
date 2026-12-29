@@ -1,34 +1,26 @@
-# BytwX Linux — L1 package list (Distribution Foundation).
-# Console live system only; the desktop layer (L2) adds BytwX packages from
-# pinned component tags. Keep this list minimal and justified.
+# BytwX Linux — L2/Phase 0 package list (Ubuntu 26.04 resolute base).
+# Console live system; the desktop layer (desktop integration) adds BytwX
+# packages from pinned component tags. Ubuntu archive names verified via
+# preflight (rmadison / debootstrap script check).
 
-# Live system core
-linux-image-amd64
+# Live system core (Ubuntu kernel meta; live-boot/config in universe)
+linux-image-generic
 live-boot
 live-config
 systemd
 systemd-sysv
 sudo
 
-# Firmware coverage for real hardware boot tests (hybrid ISO on laptops)
-firmware-linux-free
-
-# Bootloaders (hybrid UEFI + BIOS)
-grub-efi-amd64
-grub-pc-bin
-syslinux
-syslinux-common
-
-# Networking (audit finding: live system had no DHCP/Ethernet path at all)
+# Networking (audit finding carried over: live system must have DHCP path)
 ifupdown
 isc-dhcp-client
 iproute2
 
-# System services baseline (audit finding: dbus/locales assumed, never listed)
+# System services baseline
 dbus
 locales
 
-# Maintenance baseline for L1 validation on real hardware
+# Maintenance baseline for validation
 nano
 less
 pciutils

@@ -2,7 +2,7 @@
 
 ## 1. Runtime stack on Ubuntu 26.04
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────┐
 │ Session (Wayland, labwc compositor — ADR-007)                │
 │   bytwx-shell (Qt6/QML): panel/launcher/overview/QS/notif    │

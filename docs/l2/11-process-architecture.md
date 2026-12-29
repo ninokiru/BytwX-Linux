@@ -19,7 +19,7 @@ replaced (rule: use, wrap, or replace only with documented reason).
 
 ## 2. Startup ordering (graphical-session.target)
 
-```
+```text
 gdm3 → session (labwc via wayland-session entry)
      → graphical-session.target
         → bytwx-* daemons (9 units, existing, hardening applied)
