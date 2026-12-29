@@ -9,7 +9,9 @@ Verdict: **Phase 0 exit criteria met** — compositor confirmed by prototype, al
 ## 0.1 — Ubuntu 26.04 Build Environment
 
 ### Migration branch
+
 `migration/ubuntu-26.04` in BytwX-Linux — base switched Debian 13 → Ubuntu 26.04 resolute:
+
 - `auto/config`: `--distribution resolute`, archive areas `main restricted universe multiverse`,
   mirrors `archive.ubuntu.com` + `security.ubuntu.com`
 - Package list: `linux-image-generic`, `live-boot/config`, `systemd`, `sudo`,

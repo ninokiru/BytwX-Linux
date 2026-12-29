@@ -50,20 +50,31 @@ jobs:
 
       - name: Build shell + an application client
         run: |
+          set -e
           cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF
-          cmake --build build/ds
-          cd src/BytwX-Desktop
-          git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
-          git submodule update --init --reference ../../BytwX-Design-System external/BytwX-Design-System 2>/dev/null || \
-            git submodule update --init external/BytwX-Design-System || true
-          cd ../..
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee ds.log
+          cmake --build build/ds 2>&1 | tee ds-build.log
+          # Desktop consumes DS as a submodule at external/; wire the clone in
+          # directly (same content) so no extra network fetch is needed.
+          mkdir -p src/BytwX-Desktop/external
+          rm -rf src/BytwX-Desktop/external/BytwX-Design-System
+          cp -a src/BytwX-Design-System src/BytwX-Desktop/external/BytwX-Design-System
+          # Detach the copied DS so Desktop's CMake sees a clean source tree.
+          rm -rf src/BytwX-Desktop/external/BytwX-Design-System/.git
           cmake -S src/BytwX-Desktop -B build/desktop -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF
-          cmake --build build/desktop
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee desktop.log
+          cmake --build build/desktop 2>&1 | tee desktop-build.log
           cmake -S src/BytwX-Applications -B build/apps -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF
-          cmake --build build/apps --target calculator
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF 2>&1 | tee apps.log
+          cmake --build build/apps --target calculator 2>&1 | tee apps-build.log
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          for f in ds.log ds-build.log desktop.log desktop-build.log apps.log apps-build.log; do
+            [ -f "$f" ] || continue
+            grep -iE "CMake Error|error:|fatal:|not a type|Unknown CMake command" "$f" | head -10 | sed "s/^/::error::$f: /" || true
+          done
 
       # The prototype itself: labwc headless + shell + app client + protocol
       # availability + stability window. Evidence collected to prototype log.
