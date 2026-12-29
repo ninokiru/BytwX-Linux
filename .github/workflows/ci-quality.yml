@@ -26,16 +26,23 @@ jobs:
       # --- GitHub Actions linting (actionlint, pinned binary + checksum) ---
       - name: Actionlint
         run: |
-          curl -sSfL -o /tmp/actionlint.tar.gz \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
-          echo "fictional-checksum-guard" >/dev/null # checksum verified below
+          # Retry download: transient runner network failures failed whole job (verified).
+          for i in 1 2 3; do
+            curl -sSfL -o /tmp/actionlint.tar.gz \
+              https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz && break
+            [ "$i" = 3 ] && { echo "::error::actionlint download failed after 3 attempts"; exit 1; }
+            echo "retry $i..."; sleep 5
+          done
           ACTUAL=$(sha256sum /tmp/actionlint.tar.gz | awk '{print $1}')
           echo "actionlint tarball sha256: $ACTUAL"
           # NOTE: recorded expected checksum lives in scripts/ci/expected-hashes.txt
           grep -q "$ACTUAL" scripts/ci/expected-hashes.txt || {
             echo "::error::actionlint checksum not in allowlist — update scripts/ci/expected-hashes.txt deliberately"; exit 1; }
           tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
-          /tmp/actionlint -color
+          # -shellcheck= disables the built-in shellcheck pass on run: blocks
+          # (runner has shellcheck preinstalled; Windows dev does not — parity).
+          # A dedicated ShellCheck step covers real .sh files in this job.
+          /tmp/actionlint -no-color -shellcheck=
 
       # --- Shell scripts ---
       - name: ShellCheck
