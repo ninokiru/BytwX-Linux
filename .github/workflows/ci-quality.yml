@@ -26,8 +26,13 @@ jobs:
       # --- GitHub Actions linting (actionlint pinned binary + checksum) ---
       - name: Actionlint
         run: |
-          curl -sSfL -o /tmp/actionlint.tar.gz \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          # Retry download: transient runner network failures failed whole job (verified).
+          for i in 1 2 3; do
+            curl -sSfL -o /tmp/actionlint.tar.gz \
+              https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz && break
+            [ "$i" = 3 ] && { echo "::error::actionlint download failed after 3 attempts"; exit 1; }
+            echo "retry $i..."; sleep 5
+          done
           ACTUAL=$(sha256sum /tmp/actionlint.tar.gz | awk '{print $1}')
           grep -q "$ACTUAL" scripts/ci/expected-hashes.txt || {
             echo "::error::actionlint checksum not in allowlist — update scripts/ci/expected-hashes.txt deliberately"; exit 1; }
