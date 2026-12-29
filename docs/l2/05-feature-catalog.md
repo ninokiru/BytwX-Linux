@@ -50,6 +50,7 @@ scheduler (P1), per-app notification permissions (portal-integrated).
 
 Wi-Fi/BT/audio/brightness/battery/power — **Implemented** (daemon-wired).
 L2 adds microphone, VPN, airplane, night light via new daemon capabilities
+
 + compositor night-light. → QS-001.
 
 ## M7 — System Settings app (`BytwX-Applications`)

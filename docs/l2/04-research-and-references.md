@@ -19,6 +19,7 @@ toplevel client (from waybar/sway patterns), layer-shell necessity (Plasma
 panel pattern), D-Bus interface versioning (freedesktop conventions).
 
 Open research items for L2 Phase 0 (needs prototype):
+
 1. labwc 0.9.3 (Ubuntu) vs 0.20.x (upstream) API/IPC differences.
 2. Workspace data source on labwc (IPC socket vs ext-workspace protocol).
 3. Fractional scaling behavior on labwc (wlroots fractional-scale protocol).
