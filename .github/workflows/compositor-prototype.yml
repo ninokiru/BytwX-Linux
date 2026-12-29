@@ -120,11 +120,18 @@ jobs:
             || echo "::warning::PROTOCOL GAP: zwlr_foreign_toplevel_management_v1 not advertised"
 
           # Shell as session client (group 1: Qt6/QML integration)
+          # DS QML plugins + shell module live in the build tree — engine must
+          # find BytwX.Core/Primitives/Controls/Shell at runtime.
+          export QML2_IMPORT_PATH="$PWD/build/desktop"
+          export LD_LIBRARY_PATH="$PWD/build/desktop${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           build/desktop/bytwx-shell > shell.log 2>&1 &
           SHELL_PID=$!
           sleep 10
           if ! kill -0 $SHELL_PID 2>/dev/null; then
-            echo "::error::bytwx-shell exited on labwc"; tail -30 shell.log; exit 1
+            echo "::error::bytwx-shell exited on labwc"
+            grep -iE "not a type|not installed|error|QQmlEngine|cannot|fail" shell.log | head -8 | sed 's/^/::error::shell: /' || true
+            tail -15 shell.log | sed 's/^/::error::shell-tail: /'
+            exit 1
           fi
           echo "PROTOTYPE: bytwx-shell alive after 10 s on labwc (Qt 6.10 + QML)"
 
