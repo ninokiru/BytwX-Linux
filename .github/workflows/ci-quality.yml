@@ -35,7 +35,9 @@ jobs:
           echo "--- actionlint config ---"
           cat .github/actionlint.yaml 2>/dev/null || echo "(no config)"
           echo "--- running actionlint ---"
-          /tmp/actionlint -no-color -oneline | tee /tmp/actionlint-out.txt
+          # -shellcheck= : dedicated ShellCheck step covers .sh files; runner
+          # preinstalls shellcheck but dev hosts may not (parity).
+          /tmp/actionlint -no-color -oneline -shellcheck= | tee /tmp/actionlint-out.txt
 
       - name: Show actionlint findings
         if: failure()
