@@ -80,10 +80,10 @@ jobs:
           for f in ds.log ds-build.log desktop.log desktop-build.log apps.log apps-build.log; do
             [ -f "$f" ] || continue
             # -A4: CMake errors span multiple lines — show the reason too.
-            grep -A4 -iE "CMake Error|error:|fatal:|not a type|Unknown CMake command|Failed|ERROR" "$f" | head -40 | sed "s/^/::error::$f: /" || true
+            grep -A4 -iE "CMake Error|error:|fatal:|not a type|Unknown CMake command|FAILED|ERROR" "$f" | head -50 | sed "s/^/::error::$f: /" || true
             # Tail regardless: exit codes without matching patterns still need evidence.
-            echo "--- $f (last 12) ---"
-            tail -12 "$f"
+            echo "--- $f (last 40) ---"
+            tail -40 "$f"
           done
 
       # The prototype itself: labwc headless + shell + app client + protocol
