@@ -79,12 +79,13 @@ jobs:
         if: failure()
         run: |
           for f in ds.log ds-build.log desktop.log desktop-build.log apps.log apps-build.log; do
-            [ -f "$f" ] || continue
+            [ -f "$f" ] || { echo "(no $f — earlier step aborted)"; continue; }
+            echo "--- $f: $(wc -l < "$f") lines ---"
             # Match errors only — wayland-scanner DTD WARNINGs flood the cap
             # otherwise (verified: 20+ warnings before the real failure).
-            grep -A6 -E "CMake Error|FAILED:|error:|fatal:|not a type" "$f" | grep -viE "^[0-9]*[-:]?WARNING|DTD|since version" | head -50 | sed "s/^/::error::$f: /" || true
-            echo "--- $f (last 25) ---"
-            tail -25 "$f"
+            grep -A6 -E "CMake Error|FAILED:|error:|fatal:|not a type|undefined reference|Error compiling|File not found|No such file" "$f" | grep -viE "WARNING|DTD|since version" | head -60 | sed "s/^/::error::$f: /" || true
+            echo "--- $f (last 30) ---"
+            tail -30 "$f"
           done
 
       # The prototype itself: labwc headless + shell + app client + protocol
