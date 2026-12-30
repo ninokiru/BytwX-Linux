@@ -9,7 +9,7 @@ name: Compositor Prototype (labwc on Ubuntu 26.04)
 # DS v0.2.1+ required: Qt 6.10 strict relative-resource fix (verified).
 # Desktop >= 90489af: tests protocol XML path fix (verified).
 # Desktop >= 321367e: absolute protocol paths for out-of-tree builds (verified).
-# Desktop >= 7f: QtWayland per-interface class names.
+# Desktop >= b32: callDaemonProperty declared in header.
 # Multi-monitor/HiDPI and full WM behavior need real outputs — documented
 # limits, tested later on VirtualBox/hardware (per feature-freeze policy).
 on:
