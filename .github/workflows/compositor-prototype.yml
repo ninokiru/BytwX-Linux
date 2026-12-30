@@ -10,6 +10,7 @@ name: Compositor Prototype (labwc on Ubuntu 26.04)
 # Desktop >= 90489af: tests protocol XML path fix (verified).
 # Desktop >= 321367e: absolute protocol paths for out-of-tree builds (verified).
 # Desktop >= 19a: private-API body fully guarded (#else).
+# Desktop >= c7: scanner PRIVATE_CODE (public-code interfaces undefined at link).
 # -- -k 0: keep-going is a NINJA flag — cmake --build passes it after --
 # (bare -k is a CMake unknown argument — verified). Collects ALL errors/pass.
 # Multi-monitor/HiDPI and full WM behavior need real outputs — documented
@@ -85,6 +86,26 @@ jobs:
           [ -f "$F" ] && grep -nE "virtual void zwlr_foreign_toplevel_handle_v1_|::zwlr_foreign_toplevel_handle_v1* object" "$F" | head -20 | sed 's/^/::error::gen: /' || echo "gen header missing"
           F2=build/desktop/qwayland-wlr-layer-shell-unstable-v1.h
           [ -f "$F2" ] && grep -nE "virtual void zwlr_layer_|get_layer_surface" "$F2" | head -10 | sed 's/^/::error::gen2: /' || echo "gen2 header missing"
+
+      - name: Wayland codegen audit
+        if: failure()
+        run: |
+          # Definitive data on the missing wayland-*-protocol.c: which files
+          # exist, and a direct scanner replay with visible exit codes/stderr
+          # (annotations are the only CI output readable without auth —
+          # 10 max per step, kept focused).
+          ls build/desktop 2>/dev/null | grep -aE '^(wayland|qwayland)-' | tr '\n' ' ' | sed 's/^/::error::genfiles: /' || true
+          X=src/BytwX-Desktop/src/wayland
+          for p in wlr-foreign-toplevel-management-unstable-v1 wlr-layer-shell-unstable-v1; do
+            for opt in public-code private-code; do
+              wayland-scanner "$opt" < "$X/$p.xml" > "/tmp/$p.$opt.c" 2> "/tmp/$p.$opt.err"
+              RC=$?
+              N=$(grep -ac '_interface = {' "/tmp/$p.$opt.c" 2>/dev/null || echo 0)
+              E=$(head -c 180 "/tmp/$p.$opt.err" | tr '\n' ' ')
+              echo "::error::replay $p [$opt]: exit=$RC interface_defs=$N stderr=$E"
+            done
+          done
+          ls build/desktop/CMakeFiles/bytwx-shell.dir 2>/dev/null | grep -a protocol | tr '\n' ' ' | sed 's/^/::error::protobjs: /' || true
 
       - name: Show build errors
         if: failure()
