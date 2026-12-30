@@ -94,7 +94,13 @@ jobs:
           # exist, and a direct scanner replay with visible exit codes/stderr
           # (annotations are the only CI output readable without auth —
           # 10 max per step, kept focused).
-          ls build/desktop 2>/dev/null | grep -aE '^(wayland|qwayland)-' | tr '\n' ' ' | sed 's/^/::error::genfiles: /' || true
+          # Always-emit counts (empty sed/pipe output is dropped by GitHub
+          # annotations — silent empties cost a diagnostic cycle).
+          G=$(ls build/desktop 2>/dev/null | grep -acE '^(wayland|qwayland)-' || true)
+          P=$(ls build/desktop 2>/dev/null | grep -ac -- '-protocol.c$' || true)
+          O=$(ls build/desktop/CMakeFiles/bytwx-shell.dir 2>/dev/null | grep -ac -- '-protocol.c.o$' || true)
+          echo "::error::genfiles: total=$G protocol.c=$P protocol.objs=$O"
+          ls build/desktop 2>/dev/null | grep -a -- '-protocol.c$' | tr '\n' ' ' | sed 's/^/::error::protocol.c files: /'
           X=src/BytwX-Desktop/src/wayland
           for p in wlr-foreign-toplevel-management-unstable-v1 wlr-layer-shell-unstable-v1; do
             for opt in public-code private-code; do
@@ -105,7 +111,6 @@ jobs:
               echo "::error::replay $p [$opt]: exit=$RC interface_defs=$N stderr=$E"
             done
           done
-          ls build/desktop/CMakeFiles/bytwx-shell.dir 2>/dev/null | grep -a protocol | tr '\n' ' ' | sed 's/^/::error::protobjs: /' || true
 
       - name: Show build errors
         if: failure()
