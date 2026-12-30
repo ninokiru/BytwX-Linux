@@ -9,7 +9,8 @@ name: Compositor Prototype (labwc on Ubuntu 26.04)
 # DS v0.2.1+ required: Qt 6.10 strict relative-resource fix (verified).
 # Desktop >= 90489af: tests protocol XML path fix (verified).
 # Desktop >= 321367e: absolute protocol paths for out-of-tree builds (verified).
-# Build with -k 0: collect ALL compile errors per pass (fix-in-batch).
+# -- -k 0: keep-going is a NINJA flag — cmake --build passes it after --
+# (bare -k is a CMake unknown argument — verified). Collects ALL errors/pass.
 # Multi-monitor/HiDPI and full WM behavior need real outputs — documented
 # limits, tested later on VirtualBox/hardware (per feature-freeze policy).
 on:
@@ -60,7 +61,7 @@ jobs:
           set -o pipefail
           cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF 2>&1 | tee ds.log
-          cmake --build build/ds -k 0 2>&1 | tee ds-build.log
+          cmake --build build/ds -- -k 0 2>&1 | tee ds-build.log
           # Desktop consumes DS as a submodule at external/; wire the clone in
           # directly (same content) so no extra network fetch is needed.
           mkdir -p src/BytwX-Desktop/external
@@ -70,10 +71,10 @@ jobs:
           rm -rf src/BytwX-Desktop/external/BytwX-Design-System/.git
           cmake -S src/BytwX-Desktop -B build/desktop -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF -DBYTWX_BUILD_TESTS=OFF 2>&1 | tee desktop.log
-          cmake --build build/desktop -k 0 2>&1 | tee desktop-build.log
+          cmake --build build/desktop -- -k 0 2>&1 | tee desktop-build.log
           cmake -S src/BytwX-Applications -B build/apps -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF 2>&1 | tee apps.log
-          cmake --build build/apps --target calculator -k 0 2>&1 | tee apps-build.log
+          cmake --build build/apps --target calculator -- -k 0 2>&1 | tee apps-build.log
 
       - name: Show build errors
         if: failure()
@@ -197,5 +198,11 @@ jobs:
             calculator.log
             wayland-info.txt
             component-shas.txt
+            ds.log
+            ds-build.log
+            desktop.log
+            desktop-build.log
+            apps.log
+            apps-build.log
           retention-days: 30
           if-no-files-found: ignore
