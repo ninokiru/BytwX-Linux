@@ -71,6 +71,13 @@ jobs:
           cp -a src/BytwX-Design-System src/BytwX-Desktop/external/BytwX-Design-System
           # Detach the copied DS so Desktop's CMake sees a clean source tree.
           rm -rf src/BytwX-Desktop/external/BytwX-Design-System/.git
+          # Applications consumes DS the same way (CMakeLists add_subdirectory
+          # external/BytwX-Design-System) — the clone step does not init
+          # submodules, so wire it here or the apps configure fails (verified).
+          mkdir -p src/BytwX-Applications/external
+          rm -rf src/BytwX-Applications/external/BytwX-Design-System
+          cp -a src/BytwX-Design-System src/BytwX-Applications/external/BytwX-Design-System
+          rm -rf src/BytwX-Applications/external/BytwX-Design-System/.git
           cmake -S src/BytwX-Desktop -B build/desktop -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF -DBYTWX_BUILD_TESTS=OFF 2>&1 | tee desktop.log
           cmake --build build/desktop -- -k 0 2>&1 | tee desktop-build.log
