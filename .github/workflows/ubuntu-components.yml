@@ -26,14 +26,17 @@ jobs:
 
       - name: Install Ubuntu 26.04 toolchain (verified versions)
         run: |
-          set -e
+          set -eo pipefail
           cat /etc/os-release | grep -q 'VERSION_ID="26.04"' || {
             echo "::error::runner is not Ubuntu 26.04"; exit 1; }
           sudo apt-get update
           sudo apt-get install -y \
-            qt6-base-dev qt6-declarative-dev qml6-module-qtquick \
-            qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-            qml6-module-qtquick-templates qml6-module-qtquick-window \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+            qml6-module-qtquick qml6-module-qtquick-controls \
+            qml6-module-qtquick-dialogs qml6-module-qtquick-layouts \
+            qml6-module-qtquick-effects qml6-module-qtquick-templates \
+            qml6-module-qtquick-window qml6-module-qtqml \
+            qml6-module-qtqml-workerscript qml6-module-qttest \
             qt6-wayland libgl1-mesa-dev cmake ninja-build g++ \
             rustc cargo dbus git
           echo "Qt: $(qmake6 -query QT_VERSION 2>/dev/null || dpkg-query -W -f='${Version}' qt6-base-dev)"
@@ -42,6 +45,7 @@ jobs:
 
       - name: Record component SHAs (provenance)
         run: |
+          set -eo pipefail
           mkdir -p src
           for repo in BytwX-Design-System BytwX-Platform-Core BytwX-Desktop BytwX-Applications; do
             git clone --depth 1 "https://github.com/ninokiru/$repo.git" "src/$repo"
@@ -52,6 +56,7 @@ jobs:
       # --- Rust Platform Core: build + unit + integration (fault tests) ---
       - name: Platform Core — build & test (Rust on Ubuntu 26.04)
         run: |
+          set -eo pipefail
           cd src/BytwX-Platform-Core
           cargo build --locked --workspace
           cargo test --workspace --lib --bins
@@ -60,6 +65,7 @@ jobs:
       # --- Design-System: build + runtime tests on Qt 6.10 ---
       - name: Design System — build & test (Qt 6.10)
         run: |
+          set -eo pipefail
           cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON -DBYTWX_BUILD_GALLERY=OFF
           cmake --build build/ds
@@ -68,6 +74,7 @@ jobs:
       # --- Desktop: build against the same DS tree (submodule aligned) ---
       - name: Desktop — build (Qt 6.10)
         run: |
+          set -eo pipefail
           cd src/BytwX-Desktop
           # align submodule to the DS commit under test
           git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
@@ -81,6 +88,7 @@ jobs:
       # --- Applications: build + unit tests ---
       - name: Applications — build & test (Qt 6.10)
         run: |
+          set -eo pipefail
           cmake -S src/BytwX-Applications -B build/apps -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON
           cmake --build build/apps
