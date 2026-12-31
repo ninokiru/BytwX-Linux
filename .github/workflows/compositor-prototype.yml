@@ -178,7 +178,8 @@ jobs:
           # Shell as session client (group 1: Qt6/QML integration)
           # DS QML plugins + shell module live in the build tree — engine must
           # find BytwX.Core/Primitives/Controls/Shell at runtime.
-          export QML2_IMPORT_PATH="$PWD/build/desktop"
+          # QML modules are in build/desktop/qml/ (CMake OUTPUT_DIRECTORY).
+          export QML2_IMPORT_PATH="$PWD/build/desktop/qml"
           export LD_LIBRARY_PATH="$PWD/build/desktop${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           build/desktop/bytwx-shell > shell.log 2>&1 &
           SHELL_PID=$!
