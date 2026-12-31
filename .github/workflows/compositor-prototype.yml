@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install labwc + Qt 6.10 toolchain (Ubuntu 26.04)
         run: |
@@ -232,7 +232,7 @@ jobs:
 
       - name: Upload prototype evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: compositor-prototype-evidence
           path: |

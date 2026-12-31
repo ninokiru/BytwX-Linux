@@ -22,7 +22,7 @@ jobs:
       image: debian:trixie
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Prove build environment is Debian 13
         run: |
@@ -119,7 +119,7 @@ jobs:
 
       - name: Upload logs and reports (always — failure diagnosis)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bytwx-linux-build-logs
           path: |
@@ -186,7 +186,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload ISO artifact (gated on validation)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bytwx-linux-amd64-iso
           path: |

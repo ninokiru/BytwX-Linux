@@ -19,7 +19,7 @@ jobs:
       image: debian:trixie
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Prove build environment is Debian 13
         run: |
@@ -115,7 +115,7 @@ jobs:
           cat release-notes.md
 
       - name: Publish GitHub Release (raw ISO, not zipped)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: BytwX Linux ${{ github.ref_name }}
@@ -131,13 +131,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Attest build provenance (ISO)
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: bytwx-linux-amd64.hybrid.iso
 
       - name: Upload logs (always — diagnosis)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-build-logs
           path: |
