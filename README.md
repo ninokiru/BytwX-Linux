@@ -1,8 +1,8 @@
 # BytwX Linux
 
-A Debian-based Linux distribution shipping the BytwX Desktop Environment.
+An Ubuntu-based Linux distribution shipping the BytwX Desktop Environment.
 
-- Base: Debian 13 (trixie), amd64
+- Base: Ubuntu 26.04 (resolute LTS), amd64
 - Live ISO: `live-build`, hybrid boot — GRUB 2 (UEFI) + syslinux (BIOS)
 - Init: systemd
 - Desktop: BytwX Desktop Environment (from the BytwX component repositories —
@@ -12,7 +12,8 @@ A Debian-based Linux distribution shipping the BytwX Desktop Environment.
 
 This repository is in **L1**. Scope is deliberately narrow:
 
-- A buildable, bootable Debian 13 live ISO (console system — no desktop yet)
+- A buildable, bootable **Ubuntu 26.04 (resolute LTS)** live ISO (console system — no desktop yet)
+- Built inside a **Debian 13 (trixie)** container (live-build is target-agnostic; container provides pinned tooling)
 - Hybrid UEFI/BIOS boot via GRUB 2 + syslinux
 - systemd as init
 - CI that builds the ISO on every push and publishes it as an artifact

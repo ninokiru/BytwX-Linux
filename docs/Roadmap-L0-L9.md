@@ -13,8 +13,8 @@
 
 BytwX hướng tới một hệ điều hành Linux desktop có thương hiệu, giao diện và trải nghiệm riêng; có thể cài đặt, cập nhật, bảo trì và sử dụng hằng ngày mà không phụ thuộc vào Desktop Environment có sẵn.
 
-- **L1:** Nền tảng Linux và ISO cơ sở trên Debian 13.
-- **L2 trở đi:** Thế hệ BytwX Desktop dựa trên Ubuntu 26.04 LTS, phát triển Desktop và lớp tích hợp riêng.
+- **L1:** Nền tảng Linux và ISO cơ sở trên Ubuntu 26.04 LTS (resolute).
+- **L2 trở đi:** Thế hệ BytwX Desktop tiếp tục trên Ubuntu 26.04 LTS, phát triển Desktop và lớp tích hợp riêng.
 - **Desktop UI:** Qt 6 / QML.
 - **Native integration:** C++.
 - **System Core / dịch vụ:** Rust.
@@ -59,7 +59,7 @@ Trạng thái được ghi tại roadmap là snapshot định hướng; cập nh
 #### L0.2 — Linux base & release strategy
 
 - Đánh giá Debian/Ubuntu và các lựa chọn nền tảng.
-- Chốt L1 Debian 13 và L2 Ubuntu 26.04 LTS theo chiến lược hiện tại.
+- Chốt L1 Ubuntu 26.04 LTS (resolute) và L2 tiếp tục trên Ubuntu 26.04 LTS.
 - Tách build, package, CI và release của L1/L2.
 - Xác định cách theo dõi security update và vòng đời base.
 
@@ -109,7 +109,7 @@ Trạng thái được ghi tại roadmap là snapshot định hướng; cập nh
 
 **Mục tiêu:** Có nền tảng Linux bootable, tối thiểu, có thể kiểm tra và làm cơ sở độc lập cho thế hệ đầu.
 
-**Base:** Debian 13 (Trixie).
+**Base:** Ubuntu 26.04 LTS (resolute).
 
 ### Hạng mục công việc
 
@@ -142,7 +142,7 @@ Trạng thái được ghi tại roadmap là snapshot định hướng; cập nh
 
 ### Deliverables
 
-- Debian 13 base ISO.
+- Ubuntu 26.04 LTS base ISO.
 - Live-build config và package manifest.
 - Build/validation scripts.
 - CI workflow, checksum và artifact.
