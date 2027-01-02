@@ -77,10 +77,11 @@ jobs:
         run: |
           set -eo pipefail
           cd src/BytwX-Desktop
-          # align submodule to the DS commit under test
-          git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
-          git submodule update --init --reference ../../BytwX-Design-System external/BytwX-Design-System 2>/dev/null || \
-            git submodule update --init external/BytwX-Design-System || true
+          # Depth-1 clone does not carry submodule content; fetch the DS tree
+          # directly (same commit the provenance step recorded).
+          rm -rf external/BytwX-Design-System
+          git clone --depth 1 https://github.com/ninokiru/BytwX-Design-System.git \
+            external/BytwX-Design-System
           cd ..
           cmake -S BytwX-Desktop -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF || {
             echo "::warning::Desktop configure failed — capture for Phase 0 report"; exit 1; }
