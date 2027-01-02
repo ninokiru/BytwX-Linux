@@ -100,7 +100,7 @@ jobs:
           cmake -S src/BytwX-Applications -B build/apps -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON
           cmake --build build/apps
-          ctest --test-dir build/apps --output-on-failure
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build/apps --output-on-failure
 
       - name: Upload component build report
         if: always()
