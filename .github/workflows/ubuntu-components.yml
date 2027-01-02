@@ -91,6 +91,12 @@ jobs:
       - name: Applications — build & test (Qt 6.10)
         run: |
           set -eo pipefail
+          cd src/BytwX-Applications
+          # Shallow checkout lacks submodule content; clone the DS tree.
+          rm -rf external/BytwX-Design-System
+          git clone --depth 1 https://github.com/ninokiru/BytwX-Design-System.git \
+            external/BytwX-Design-System
+          cd ../..
           cmake -S src/BytwX-Applications -B build/apps -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON
           cmake --build build/apps
